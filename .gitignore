@@ -1,0 +1,27 @@
+# Python Virtual Environment
+.venv/
+venv/
+env/
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDE & Editor Configurations
+.vscode/
+.idea/
+
+# Local Model Weights (jika ada yang tersimpan di dalam folder proyek)
+models/
+*.onnx
+*.bin
+*.safetensors

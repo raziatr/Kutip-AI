@@ -1,0 +1,40 @@
+{
+  "description": "Dataset Evaluasi KUTIP.AI: Clip 1-3 Clean Speech (dengan sedikit filler alami), Clip 4-5 Real Crowd/Press Conference Noise",
+  "samples": [
+    {
+      "id": "S1_KuasaHukum",
+      "condition": "clean",
+      "audio": "test_audio/clip1.m4a",
+      "notes": "Suara bersih tanpa bising kerumunan, sedikit filler alami (ee/eumm)",
+      "reference": "Selamat siang rekan-rekan media, kami dari legal team Bapak Rizki Wardana ingin menyampaikan official statement terkait sidang hari ini. Klien kami sangat menghormati due process of law, namun dakwaan gratifikasi dan money laundering senilai 15 miliar rupiah menurut Pasal 12 Undang-Undang Tipikor itu tidak didukung strong evidence. Kami tegaskan tidak ada abuse of power maupun conflict of interest dalam kebijakan klien kami."
+    },
+    {
+      "id": "S2_JaksaPenuntut",
+      "condition": "clean",
+      "audio": "test_audio/clip2.m4a",
+      "notes": "Suara bersih tanpa bising kerumunan, sedikit filler alami (ee/eumm)",
+      "reference": "Terkait perkara terdakwa Rizki Wardana, tim Jaksa Penuntut Umum telah menghadirkan saksi mahkota dan saksi ahli yang memperkuat seluruh surat dakwaan kami. Berdasarkan fakta persidangan, aliran dana suap sebesar 8 miliar rupiah terbukti menimbulkan kerugian negara dan memenuhi syarat burden of proof sesuai Pasal 3. Karena itu kami menuntut pidana 10 tahun penjara serta uang pengganti penuh berdasarkan hasil audit dan barang bukti sah."
+    },
+    {
+      "id": "S3_RizkiWardana",
+      "condition": "clean",
+      "audio": "test_audio/clip3.m4a",
+      "notes": "Suara bersih tanpa bising kerumunan, sedikit filler alami (ee/eumm)",
+      "reference": "Saya hadir hari ini sebagai bentuk penghormatan terhadap asas presumption of innocence dan proses hukum yang berlaku. Semua tuduhan obstruction of justice yang diarahkan kepada saya sama sekali tidak benar dan hanya framing sepihak. Terkait langkah freezing asset oleh penyidik, saya masih no comment dan akan menjawabnya lewat nota pembelaan atau pleidoi pekan depan. Silakan rekan wartawan melakukan follow up langsung pada alat bukti di persidangan."
+    },
+    {
+      "id": "S4_JubirKPK",
+      "condition": "noisy",
+      "audio": "test_audio/clip4.m4a",
+      "notes": "Rekaman langsung dengan latar suara berisik & kerumunan press conference",
+      "reference": "Sebagai bagian dari komitmen law enforcement, KPK terus melakukan asset recovery terkait dugaan tindak pidana pencucian uang yang mengalir ke luar negeri senilai 2 million dollars. Informasi awal dari whistleblower serta keterangan witness kunci sangat membantu penyidik menetapkan tersangka baru. Apabila pihak kuasa hukum mengajukan praperadilan, kami siap menghadapinya dan segera merilis press release resmi sore ini."
+    },
+    {
+      "id": "S5_UsaiVonis",
+      "condition": "noisy",
+      "audio": "test_audio/clip5.m4a",
+      "notes": "Rekaman langsung dengan latar suara berisik & kerumunan press conference",
+      "reference": "Secara on the record kami menyatakan keberatan atas vonis 5 tahun penjara yang dijatuhkan majelis hakim hari ini karena mengabaikan catatan compliance proyek. Tim kuasa hukum telah memiliki legal standing yang kuat untuk segera mengajukan banding hingga kasasi apabila diperlukan. Jika pada tahap akhir masih ditemukan kekhilafan hakim terkait Pasal 18, kami juga menyiapkan langkah peninjauan kembali atau judicial review."
+    }
+  ]
+}
