@@ -226,7 +226,7 @@ class LightweightASREngine:
 
             self._mlx_whisper = mlx_whisper
             self.backend = "mlx"
-            print(f"[ASR] GPU Apple M5 (MLX) aktif. Model ringan: {self.mlx_repo}")
+            print(f"[ASR] GPU Apple Silicon (MLX) aktif. Model ringan: {self.mlx_repo}")
         except ImportError:
             print("[ASR] mlx-whisper tidak ditemukan, beralih ke faster-whisper CPU int8.")
             self._load_faster_whisper(self.fw_model_size)
@@ -374,7 +374,7 @@ class DoorstopBilingualStreamer:
         self.ws_manager = ws_manager
 
         self.loop: Optional[asyncio.AbstractEventLoop] = None
-        self.audio_queue: "queue.Queue[np.ndarray]" = queue.Queue()
+        self.audio_queue: "queue.Queue[Tuple[np.ndarray, float]]" = queue.Queue()
         self.stream: Optional[sd.InputStream] = None
         self.device_index: Optional[int] = None
         self.running = False
@@ -389,8 +389,11 @@ class DoorstopBilingualStreamer:
             asyncio.run_coroutine_threadsafe(self.ws_manager.broadcast(payload), self.loop)
 
     def _audio_callback(self, indata, frames, time_info, status):
-        if self.running:
-            self.audio_queue.put_nowait(indata[:, 0].copy())
+      if self.running:
+          audio_frame = indata[:, 0].copy()
+          captured_at = time.perf_counter()
+
+          self.audio_queue.put_nowait((audio_frame, captured_at))
 
     def set_microphone(self, device_index: Optional[int]):
         was_running = self.running
@@ -449,121 +452,207 @@ class DoorstopBilingualStreamer:
         return True
 
     def _streaming_loop(self):
-        pre_roll = collections.deque(maxlen=PRE_ROLL_FRAMES)
-        active_frames: List[np.ndarray] = []
-        is_speaking = False
-        silence_frames = 0
-        last_partial_ts = 0.0
-        last_level_ts = 0.0
-        last_partial_text = ""
+      pre_roll = collections.deque(maxlen=PRE_ROLL_FRAMES)
+      active_frames: List[np.ndarray] = []
+      active_timestamps: List[float] = []
 
-        silence_limit = int(SILENCE_FINALIZE_S / FRAME_DURATION_S)
-        max_segment_limit = int(MAX_SEGMENT_S / FRAME_DURATION_S)
+      is_speaking = False
+      silence_frames = 0
+      last_partial_ts = 0.0
+      last_level_ts = 0.0
+      last_partial_text = ""
 
-        while self.running:
-            try:
-                first_frame = self.audio_queue.get(timeout=0.1)
-            except queue.Empty:
-                continue
+      silence_limit = int(SILENCE_FINALIZE_S / FRAME_DURATION_S)
+      max_segment_limit = int(MAX_SEGMENT_S / FRAME_DURATION_S)
 
-            batch = [first_frame]
-            while not self.audio_queue.empty():
-                try:
-                    batch.append(self.audio_queue.get_nowait())
-                except queue.Empty:
-                    break
+      while self.running:
+          try:
+              first_frame = self.audio_queue.get(timeout=0.1)
+          except queue.Empty:
+              continue
 
-            latest_rms = 0.0
-            should_finalize = False
+          batch = [first_frame]
 
-            for frame in batch:
-                speech_detected, rms = self.vad.is_speech(frame)
-                latest_rms = max(latest_rms, rms)
+          while not self.audio_queue.empty():
+              try:
+                  batch.append(self.audio_queue.get_nowait())
+              except queue.Empty:
+                  break
 
-                if not is_speaking:
-                    pre_roll.append(frame)
-                    if speech_detected:
-                        is_speaking = True
-                        silence_frames = 0
-                        active_frames = list(pre_roll)
-                        pre_roll.clear()
-                        last_partial_ts = time.perf_counter()
-                        last_partial_text = ""
-                        self._emit(
-                            {
-                                "type": "status",
-                                "state": "Transcribing",
-                                "model": self.asr.active_model_label,
-                            }
-                        )
-                else:
-                    active_frames.append(frame)
-                    if speech_detected:
-                        silence_frames = 0
-                    else:
-                        silence_frames += 1
+          latest_rms = 0.0
+          should_finalize = False
 
-                    if silence_frames >= silence_limit or len(active_frames) >= max_segment_limit:
-                        should_finalize = True
-                        break
+          for frame, captured_at in batch:
+              speech_detected, rms = self.vad.is_speech(frame)
+              latest_rms = max(latest_rms, rms)
 
-            now = time.perf_counter()
-            if now - last_level_ts >= 0.09:
-                self._emit({"type": "level", "rms": round(min(latest_rms * 8.5, 1.0), 3)})
-                last_level_ts = now
+              if not is_speaking:
+                  pre_roll.append((frame, captured_at))
 
-            # A. FINALISASI KUTIPAN SAAT ADA JEDA NAPAS
-            if is_speaking and should_finalize:
-                trim = max(0, silence_frames - 5)
-                usable = active_frames[:-trim] if trim and trim < len(active_frames) else active_frames
-                audio_np = np.concatenate(usable).astype(np.float32, copy=False)
-                duration_s = len(audio_np) / SAMPLE_RATE
-                mean_rms = float(np.sqrt(np.mean(np.square(audio_np)) + 1e-12))
+                  if speech_detected:
+                      is_speaking = True
+                      silence_frames = 0
 
-                if duration_s >= MIN_FINAL_AUDIO_S:
-                    text, no_speech_prob, latency_ms, rtf = self.asr.transcribe(audio_np)
-                    if self._is_valid_speech(text, no_speech_prob, mean_rms):
-                        self._record_final_quote(text, duration_s, latency_ms, rtf)
-                    else:
-                        self._emit({"type": "clear_partial"})
-                else:
-                    self._emit({"type": "clear_partial"})
+                      active_frames = [item[0] for item in pre_roll]
+                      active_timestamps = [item[1] for item in pre_roll]
 
-                active_frames = []
-                is_speaking = False
-                silence_frames = 0
-                last_partial_text = ""
-                self._emit({"type": "status", "state": "Listening", "model": self.asr.active_model_label})
-                continue
+                      pre_roll.clear()
+                      last_partial_ts = time.perf_counter()
+                      last_partial_text = ""
 
-            # B. PARTIAL TRANSCRIPTION REAL-TIME (TIAP 0.50 DETIK SELAGI BICARA)
-            if is_speaking and (now - last_partial_ts >= PARTIAL_INTERVAL_S):
-                current_duration_s = len(active_frames) * FRAME_DURATION_S
-                if current_duration_s >= MIN_PARTIAL_AUDIO_S:
-                    audio_np = np.concatenate(active_frames).astype(np.float32, copy=False)
-                    mean_rms = float(np.sqrt(np.mean(np.square(audio_np)) + 1e-12))
-                    text, no_speech_prob, latency_ms, rtf = self.asr.transcribe(audio_np)
+                      self._emit({
+                          "type": "status",
+                          "state": "Transcribing",
+                          "model": self.asr.active_model_label,
+                      })
 
-                    if self._is_valid_speech(text, no_speech_prob, mean_rms) and text != last_partial_text:
-                        last_partial_text = text
-                        self._emit(
-                            {
-                                "type": "partial",
-                                "text": text,
-                                "latency_ms": round(latency_ms, 1),
-                                "rtf": round(rtf, 3),
-                            }
-                        )
-                    last_partial_ts = time.perf_counter()
+              else:
+                  active_frames.append(frame)
+                  active_timestamps.append(captured_at)
 
-        # Proses sisa suara jika tombol Stop ditekan sebelum narasumber selesai kalimat
-        if active_frames and (len(active_frames) * FRAME_DURATION_S >= MIN_FINAL_AUDIO_S):
-            audio_np = np.concatenate(active_frames).astype(np.float32, copy=False)
-            mean_rms = float(np.sqrt(np.mean(np.square(audio_np)) + 1e-12))
-            text, no_speech_prob, latency_ms, rtf = self.asr.transcribe(audio_np)
-            if self._is_valid_speech(text, no_speech_prob, mean_rms):
-                self._record_final_quote(text, len(audio_np) / SAMPLE_RATE, latency_ms, rtf)
+                  if speech_detected:
+                      silence_frames = 0
+                  else:
+                      silence_frames += 1
 
+                  if (
+                      silence_frames >= silence_limit
+                      or len(active_frames) >= max_segment_limit
+                  ):
+                      should_finalize = True
+                      break
+
+          now = time.perf_counter()
+
+          if now - last_level_ts >= 0.09:
+              self._emit({
+                  "type": "level",
+                  "rms": round(min(latest_rms * 8.5, 1.0), 3)
+              })
+              last_level_ts = now
+
+          # A. FINALISASI KUTIPAN
+          if is_speaking and should_finalize:
+              trim = max(0, silence_frames - 5)
+
+              if trim and trim < len(active_frames):
+                  usable = active_frames[:-trim]
+                  usable_timestamps = active_timestamps[:-trim]
+              else:
+                  usable = active_frames
+                  usable_timestamps = active_timestamps
+
+              audio_np = np.concatenate(usable).astype(
+                  np.float32, copy=False
+              )
+
+              duration_s = len(audio_np) / SAMPLE_RATE
+              mean_rms = float(
+                  np.sqrt(np.mean(np.square(audio_np)) + 1e-12)
+              )
+
+              if duration_s >= MIN_FINAL_AUDIO_S:
+                  text, no_speech_prob, latency_ms, rtf = (
+                      self.asr.transcribe(audio_np)
+                  )
+
+                  if self._is_valid_speech(
+                      text, no_speech_prob, mean_rms
+                  ):
+                      self._record_final_quote(
+                          text, duration_s, latency_ms, rtf
+                      )
+                  else:
+                      self._emit({"type": "clear_partial"})
+              else:
+                  self._emit({"type": "clear_partial"})
+
+              active_frames = []
+              active_timestamps = []
+              is_speaking = False
+              silence_frames = 0
+              last_partial_text = ""
+
+              self._emit({
+                  "type": "status",
+                  "state": "Listening",
+                  "model": self.asr.active_model_label,
+              })
+              continue
+
+          # B. PARTIAL TRANSCRIPTION
+          if (
+              is_speaking
+              and now - last_partial_ts >= PARTIAL_INTERVAL_S
+          ):
+              current_duration_s = (
+                  len(active_frames) * FRAME_DURATION_S
+              )
+
+              if current_duration_s >= MIN_PARTIAL_AUDIO_S:
+                  audio_np = np.concatenate(active_frames).astype(
+                      np.float32, copy=False
+                  )
+
+                  mean_rms = float(
+                      np.sqrt(np.mean(np.square(audio_np)) + 1e-12)
+                  )
+
+                  text, no_speech_prob, latency_ms, rtf = (
+                      self.asr.transcribe(audio_np)
+                  )
+
+                  processing_delay_ms = (
+                      time.perf_counter() - active_timestamps[-1]
+                  ) * 1000.0
+
+                  if (
+                      self._is_valid_speech(
+                          text, no_speech_prob, mean_rms
+                      )
+                      and text != last_partial_text
+                  ):
+                      last_partial_text = text
+
+                      self._emit({
+                          "type": "partial",
+                          "text": text,
+                          "latency_ms": round(latency_ms, 1),
+                          "processing_delay_ms": round(
+                              processing_delay_ms, 1
+                          ),
+                          "rtf": round(rtf, 3),
+                      })
+
+              last_partial_ts = time.perf_counter()
+
+      # C. PROSES SISA AUDIO SAAT STOP
+      if (
+          active_frames
+          and len(active_frames) * FRAME_DURATION_S >= MIN_FINAL_AUDIO_S
+      ):
+          audio_np = np.concatenate(active_frames).astype(
+              np.float32, copy=False
+          )
+
+          mean_rms = float(
+              np.sqrt(np.mean(np.square(audio_np)) + 1e-12)
+          )
+
+          text, no_speech_prob, latency_ms, rtf = (
+              self.asr.transcribe(audio_np)
+          )
+
+          if self._is_valid_speech(
+              text, no_speech_prob, mean_rms
+          ):
+              self._record_final_quote(
+                  text,
+                  len(audio_np) / SAMPLE_RATE,
+                  latency_ms,
+                  rtf,
+              )
+            
     def _record_final_quote(self, text: str, duration_s: float, latency_ms: float, rtf: float):
         self.quote_counter += 1
         self.latencies_ms.append(latency_ms)
