@@ -1,0 +1,2849 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>KUTIP.AI — Real-Time Journalist ASR (Web AI)</title>
+  <style>
+    :root {
+      --bg-app: #f4f6fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --primary: #0284c7;
+      --primary-soft: #e0f2fe;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --purple: #7c3aed;
+      --purple-soft: #f3e8ff;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP NAVBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+      flex-shrink: 0;
+    }
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .engine-pill {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .engine-pill.ready {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #a7f3d0;
+    }
+
+    .primary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* LANGUAGE SWITCHER PILL */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+    .lang-opt {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+    }
+    .lang-opt:hover { color: var(--text-main); }
+    .lang-opt.active {
+      background: var(--text-main);
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    }
+
+    button, select, input[type="text"] {
+      font-family: inherit;
+      font-size: 0.84rem;
+      border-radius: var(--radius-sm);
+      transition: all 0.16s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-record-start {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+      font-weight: 700;
+      padding: 9px 18px;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+    .btn-record-start:hover {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .btn-record-stop {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+      font-weight: 700;
+      padding: 9px 18px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+    .btn-record-stop:hover {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn-hot {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fcd34d;
+      font-weight: 700;
+    }
+    .btn-hot:hover {
+      background: var(--amber-soft);
+      border-color: #f59e0b;
+    }
+
+    .btn-subtle-danger:hover {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: #fca5a5;
+    }
+
+    /* MODEL DOWNLOAD / LOADING PROGRESS BANNER */
+    .model-progress-bar {
+      display: none;
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      padding: 10px 24px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: #1e40af;
+    }
+    .model-progress-bar.show { display: flex; flex-wrap: wrap; }
+    .progress-track {
+      flex: 1;
+      min-width: 180px;
+      height: 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #2563eb);
+      transition: width 0.2s ease;
+    }
+
+    /* COLLAPSIBLE SETTINGS DRAWER */
+    .settings-drawer {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.25s ease;
+    }
+    .settings-drawer.open {
+      padding: 14px 24px;
+      max-height: 440px;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field-group label {
+      display: block;
+      font-size: 0.73rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field-group input[type="text"],
+    .field-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      outline: none;
+    }
+    .field-group input[type="text"]:focus,
+    .field-group select:focus {
+      border-color: var(--primary);
+      background: var(--bg-surface);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .switch-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      height: 36px;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      margin-bottom: 0 !important;
+    }
+    .switch-box input { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+
+    /* TELEMETRY & WAVEFORM STRIP */
+    .telemetry-strip {
+      max-width: 1440px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1.25fr 1.35fr repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1120px) {
+      .telemetry-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); padding: 0 14px; }
+    }
+
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-label {
+      font-size: 0.71rem;
+      font-weight: 650;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-value {
+      font-size: 1.12rem;
+      font-weight: 750;
+      color: var(--text-main);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* LIVE PULSE DOT */
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      position: relative;
+    }
+    .status-dot.live {
+      background: var(--red);
+      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6);
+      animation: pulseRing 1.5s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      70% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* 16-BAR INTERACTIVE EQUALIZER */
+    .wave-Wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .eq-bars {
+      flex: 1;
+      height: 24px;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+    }
+    .eq-bar {
+      flex: 1;
+      height: 14%;
+      min-height: 3px;
+      border-radius: 99px;
+      background: #cbd5e1;
+      transition: height 0.08s ease, background-color 0.12s ease;
+    }
+    .eq-pct {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* MAIN WORKSPACE */
+    .workspace {
+      max-width: 1440px;
+      margin: 16px auto 24px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 18px;
+      height: calc(100vh - 205px);
+      min-height: 520px;
+    }
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+        padding: 0 14px 80px;
+      }
+      .topbar { padding: 12px 14px; }
+      .model-progress-bar { padding: 10px 14px; }
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* FILTER & SEARCH TOOLBAR */
+    .stream-toolbar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn:hover { background: var(--bg-hover); }
+    .pill-btn.active {
+      background: var(--text-main);
+      color: #ffffff;
+      border-color: var(--text-main);
+    }
+
+    .search-wrap {
+      position: relative;
+      min-width: 220px;
+      flex: 0 1 260px;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 7px 30px 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      font-size: 0.81rem;
+      color: var(--text-main);
+      outline: none;
+    }
+    .search-wrap input:focus {
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+    .clear-search {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ACTIVE TERM FILTER BANNER */
+    .active-term-bar {
+      display: none;
+      padding: 8px 18px;
+      background: var(--primary-soft);
+      border-bottom: 1px solid #bae6fd;
+      color: #0369a1;
+      font-size: 0.81rem;
+      font-weight: 600;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .active-term-bar.show { display: flex; }
+    .active-term-bar button {
+      border: none;
+      background: #ffffff;
+      color: #0369a1;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* QUOTES STREAM LIST */
+    .quotes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      scroll-behavior: smooth;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 440px;
+      padding: 32px 16px;
+      color: var(--text-muted);
+    }
+    .empty-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text-main);
+      font-size: 1rem;
+    }
+    .empty-state p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    .quote-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .quote-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+    .quote-card.hot {
+      background: linear-gradient(90deg, #fffbeb 0%, #ffffff 55%);
+      border-color: #fcd34d;
+      border-left: 4px solid #f59e0b;
+    }
+
+    .quote-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .quote-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .q-num {
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .edited-tag {
+      font-size: 0.7rem;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .quote-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .q-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .q-btn.hot-active {
+      background: var(--amber-soft);
+      border-color: #f59e0b;
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .quote-body {
+      font-size: 0.98rem;
+      line-height: 1.62;
+      color: var(--text-main);
+    }
+
+    .edit-box {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .edit-box textarea {
+      width: 100%;
+      min-height: 68px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      font-family: inherit;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* HIGHLIGHT TAGS */
+    mark.kw {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: filter 0.12s;
+    }
+    mark.kw:hover { filter: brightness(0.95); }
+    mark.kw-id {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    mark.kw-en {
+      background: #f3e8ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+    mark.kw-fact {
+      background: #ffe4e6;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+
+    /* FLOATING JUMP-TO-LIVE PILL */
+    .jump-live-btn {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text-main);
+      color: #fff;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: none;
+      z-index: 10;
+    }
+    .jump-live-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* LIVE PARTIAL STREAM BANNER */
+    .partial-dock {
+      margin: 0 16px 14px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed #7dd3fc;
+      background: #f0f9ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      transition: all 0.2s ease;
+    }
+    .partial-dock.active-speech {
+      background: #e0f2fe;
+      border-style: solid;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.10);
+    }
+    .partial-content {
+      font-size: 0.92rem;
+      color: #0c4a6e;
+      font-style: italic;
+      line-height: 1.45;
+    }
+    .partial-meta {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0284c7;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* RIGHT SIDEBAR: FACTS & ENTITIES */
+    .sidebar-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-head h2 {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 750;
+    }
+    .legend-bar {
+      padding: 8px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .fact-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fact-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .fact-chip:hover {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .fact-chip.selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+    .fact-term {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-main);
+    }
+    .fact-cat {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .count-pill {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      gap: 8px;
+    }
+    .sidebar-footer .btn { flex: 1; font-size: 0.8rem; padding: 8px 10px; }
+
+    /* MODAL SHARE / MOBILE */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+    .modal-card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .modal-card p { margin: 0 0 14px; font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55; }
+    .url-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+
+    /* TOAST NOTIFICATION */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: fadeToast 0.22s ease;
+    }
+    @keyframes fadeToast {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-icon">🎙️</div>
+      <div class="brand-text">
+        <h1>
+          KUTIP.AI
+          <span id="engineBadge" class="engine-pill">Browser AI • Local</span>
+        </h1>
+      </div>
+    </div>
+
+    <div class="primary-actions">
+      <div class="lang-switch" id="uiLangSwitch" role="group" aria-label="UI Language">
+        <button type="button" id="uiLangId" class="lang-opt active" onclick="setUILanguage('id')">🇮🇩 ID</button>
+        <button type="button" id="uiLangEn" class="lang-opt" onclick="setUILanguage('en')">🇬🇧 EN</button>
+      </div>
+
+      <button id="recordBtn" class="btn btn-record-start" onclick="toggleRecording()">
+        ● Mulai Liputan
+      </button>
+      <button id="hotQuoteTopBtn" class="btn btn-hot" onclick="quickHotQuote()" title="Pintasan Keyboard: Tekan huruf B">
+        ★ Tandai Kutipan (B)
+      </button>
+      <button id="mobileTopBtn" class="btn" onclick="openMobileModal()" title="Bagikan atau buka langsung di HP">
+        📱 Buka di HP
+      </button>
+      <button class="btn" id="settingsBtn" onclick="toggleSettings()" title="Buka pengaturan mikrofon, model, dan file uji">
+        ⚙️ Pengaturan &amp; Model
+      </button>
+      <button id="resetTopBtn" class="btn btn-subtle-danger" onclick="confirmClearSession()" title="Bersihkan sesi wawancara">
+        🗑️ Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- MODEL DOWNLOAD PROGRESS BANNER -->
+  <section id="modelProgressBar" class="model-progress-bar">
+    <span id="modelProgressText">Menyiapkan model AI lokal di browser...</span>
+    <div class="progress-track">
+      <div id="modelProgressFill" class="progress-fill"></div>
+    </div>
+    <strong id="modelProgressPct">0%</strong>
+  </section>
+
+  <!-- COLLAPSIBLE SETTINGS & EXPERIMENT CONTROLS -->
+  <section id="settingsDrawer" class="settings-drawer">
+    <div class="settings-grid">
+      <div class="field-group">
+        <label id="lblSpeakerName">Nama Narasumber</label>
+        <input id="speakerName" type="text" value="Kuasa Hukum Rizki Wardana" placeholder="Contoh: Kuasa Hukum / JPU" />
+      </div>
+
+      <div class="field-group">
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="lblMicSource">Sumber Mikrofon</span>
+          <button id="refreshMicBtn" type="button" onclick="refreshMics(true)" style="border:none;background:none;color:var(--primary);font-size:0.72rem;font-weight:700;cursor:pointer;padding:0;" title="Pindai ulang mikrofon">🔄 Refresh</button>
+        </label>
+        <select id="micSelect">
+          <option value="default">Mikrofon Default Browser</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label id="lblModelSelect">Model AI Browser (100% Lokal)</label>
+        <select id="modelSelect">
+          <option id="optModelBase" value="onnx-community/whisper-base">whisper-base (~110 MB - Seimbang &amp; Cepat)</option>
+          <option id="optModelTiny" value="onnx-community/whisper-tiny">whisper-tiny (~55 MB - Ringan untuk HP)</option>
+          <option id="optModelSmall" value="onnx-community/whisper-small">whisper-small (~250 MB - Paling Akurat)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label id="lblLangSelect">Mode Bahasa Transkripsi</label>
+        <select id="langSelect">
+          <option id="optLangId" value="id">Indonesia + Istilah English</option>
+          <option id="optLangAuto" value="auto">Auto Bilingual (ID / EN)</option>
+          <option id="optLangEn" value="en">Full English</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label id="lblPromptGroup">Injeksi Kosakata Hukum</label>
+        <label id="promptSwitchBox" class="switch-box" title="Aktifkan bias kosakata hukum bilingual ID+EN">
+          <input type="checkbox" id="promptToggle" checked />
+          <span id="lblPromptActive">Prompt Hukum ID+EN Aktif</span>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label id="lblAudioUpload">Uji File Rekaman (.m4a / .wav / .mp3)</label>
+        <input id="audioFileInput" type="file" accept="audio/*" style="display:none" onchange="handleAudioFileUpload(event)" />
+        <button id="uploadAudioBtn" type="button" class="btn" style="width:100%;height:36px;font-size:0.81rem;" onclick="document.getElementById('audioFileInput').click()">
+          📂 Unggah &amp; Transkrip Audio
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELEMETRY CARDS -->
+  <section class="telemetry-strip">
+    <div class="metric-card">
+      <span id="metricLblStatus" class="metric-label">Status &amp; Durasi Sesi</span>
+      <div class="metric-value">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusVal">Siaga (Idle)</span>
+      </div>
+      <span class="metric-sub"><span id="metricSubDuration">Durasi aktif:</span> <strong id="timerVal">00:00</strong></span>
+    </div>
+
+    <div class="metric-card">
+      <span id="metricLblVis" class="metric-label">Visualizer Suara Mikrofon</span>
+      <div class="wave-Wrap">
+        <div id="eqBars" class="eq-bars"></div>
+        <span id="eqPct" class="eq-pct">0%</span>
+      </div>
+      <span class="metric-sub" id="vadLabel">Adaptive Energy VAD (16 kHz)</span>
+    </div>
+
+    <div class="metric-card">
+      <span id="metricLblLat" class="metric-label">Latency Update</span>
+      <div class="metric-value" id="latVal">0 ms</div>
+      <span class="metric-sub"><span id="metricSubAvgLat">Rata-rata:</span> <strong id="avgLatVal">0 ms</strong></span>
+    </div>
+
+    <div class="metric-card">
+      <span id="metricLblRtf" class="metric-label">Real-Time Factor</span>
+      <div class="metric-value" id="rtfVal">0.000</div>
+      <span id="metricSubRtf" class="metric-sub">Target real-time: &lt; 1.000</span>
+    </div>
+
+    <div class="metric-card">
+      <span id="metricLblTotalQuotes" class="metric-label">Total Kutipan &amp; Kata</span>
+      <div class="metric-value"><span id="quoteCountVal">0</span> <small id="unitSentences" style="font-size:0.78rem;font-weight:600;color:var(--text-muted)">kalimat</small></div>
+      <span class="metric-sub"><strong id="wordCountVal">0</strong> <span id="unitWordsRecorded">kata terekam</span></span>
+    </div>
+
+    <div class="metric-card">
+      <span id="metricLblHotQuotes" class="metric-label">★ Hot Quotes</span>
+      <div class="metric-value" style="color:var(--amber)"><span id="hotCountVal">0</span> <small id="unitHotQuotes" style="font-size:0.78rem;font-weight:600;color:var(--text-muted)">kutipan</small></div>
+      <span id="metricSubHotReady" class="metric-sub">Siap muat ke rilis berita</span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: LIVE TRANSCRIPT STREAM -->
+    <section class="panel-card">
+      <div class="stream-toolbar">
+        <div class="filter-pills">
+          <button id="pillAll" class="pill-btn active" data-filter="all" onclick="setCategoryFilter('all')">Semua</button>
+          <button id="pillHot" class="pill-btn" data-filter="hot" onclick="setCategoryFilter('hot')">★ Hot Quotes</button>
+          <button id="pillFact" class="pill-btn" data-filter="fact" onclick="setCategoryFilter('fact')">🟥 Pasal &amp; Angka</button>
+          <button id="pillEn" class="pill-btn" data-filter="en" onclick="setCategoryFilter('en')">🟪 Istilah EN</button>
+          <button id="pillId" class="pill-btn" data-filter="id" onclick="setCategoryFilter('id')">🟦 Hukum ID</button>
+        </div>
+
+        <div class="search-wrap">
+          <input id="searchInput" type="text" placeholder="🔍 Cari kata, pasal, nama..." oninput="onSearchChange()" />
+          <button id="clearSearchBtn" class="clear-search" onclick="clearSearch()">✕</button>
+        </div>
+      </div>
+
+      <div id="activeTermBar" class="active-term-bar">
+        <span id="activeTermLabel">Menyaring istilah: -</span>
+        <button id="clearTermFilterBtn" onclick="setTermFilter(null)">Tampilkan Semua ✕</button>
+      </div>
+
+      <div id="quotesList" class="quotes-list"></div>
+
+      <button id="jumpLiveBtn" class="jump-live-btn" onclick="scrollToBottom(true)">
+        ↓ Lompat ke Transkrip Terbaru
+      </button>
+
+      <div id="partialDock" class="partial-dock">
+        <span id="partialText" class="partial-content">
+          Siap menangkap suara narasumber langsung di browser (100% lokal tanpa API eksternal)...
+        </span>
+        <span id="partialMeta" class="partial-meta"></span>
+      </div>
+    </section>
+
+    <!-- RIGHT: DETECTED FACTS & EXPORT -->
+    <aside class="panel-card">
+      <div class="sidebar-head">
+        <h2 id="sidebarTitle">Fakta, Pasal &amp; Istilah Kunci</h2>
+        <span id="factCount" class="count-pill">0</span>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-item"><i class="swatch" style="background:#38bdf8"></i> <span id="legId">Hukum ID</span></span>
+        <span class="legend-item"><i class="swatch" style="background:#a855f7"></i> <span id="legEn">Legal EN</span></span>
+        <span class="legend-item"><i class="swatch" style="background:#fb7185"></i> <span id="legFact">Pasal / Angka</span></span>
+      </div>
+
+      <div id="factList" class="fact-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="exportMdBtn" class="btn" onclick="exportNewsDraft()" title="Unduh draf berita format Markdown">
+          📰 Rilis Berita (.md)
+        </button>
+        <button id="exportTxtBtn" class="btn" onclick="exportPlainText()" title="Unduh teks murni untuk uji WER">
+          📊 Uji WER (.txt)
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MOBILE / SHARE MODAL -->
+  <div id="mobileModal" class="modal-backdrop" onclick="closeMobileModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h3 id="modalIphoneTitle">📱 Buka KUTIP.AI di HP / Perangkat Lain</h3>
+      <p id="modalIphoneDesc">
+        Versi web ini menjalankan model Whisper <strong>100% lokal di dalam browser perangkat</strong> (WebGPU / WebAssembly) tanpa mengirim suara ke server eksternal. Salin tautan berikut untuk dibuka di Safari iPhone, Chrome Android, atau laptop lain:
+      </p>
+      <div class="url-box">
+        <span id="mobileUrlText">https://raziatr.github.io/Kutip-AI/</span>
+        <button id="copyUrlBtn" class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="copyMobileUrl()">Salin URL</button>
+      </div>
+      <p id="modalIphoneTip" style="font-size:0.79rem;color:var(--text-muted);margin-bottom:16px">
+        Tips perangkat HP: Pilih model <strong>whisper-tiny (~55 MB)</strong> pada menu <em>Pengaturan &amp; Model</em> agar pengunduhan pertama lebih cepat dan hemat memori. Setelah diunduh sekali, model tersimpan otomatis di cache browser.
+      </p>
+      <div style="text-align:right">
+        <button id="closeModalBtn" class="btn" onclick="document.getElementById('mobileModal').classList.remove('open')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    // =====================================================================
+    // 1. EMBEDDED FALLBACK GLOSSARY (ALSO FETCHES ./bilingual_legal_glossary.json)
+    // =====================================================================
+    const FALLBACK_GLOSSARY = {
+  "Istilah Sidang (ID)": [
+    "dakwaan",
+    "surat dakwaan",
+    "eksepsi",
+    "pleidoi",
+    "nota pembelaan",
+    "replik",
+    "duplik",
+    "tuntutan",
+    "vonis",
+    "putusan sela",
+    "banding",
+    "kasasi",
+    "peninjauan kembali",
+    "praperadilan",
+    "alat bukti",
+    "barang bukti",
+    "saksi mahkota",
+    "saksi ahli",
+    "fakta persidangan",
+    "tersangka",
+    "terdakwa",
+    "terpidana",
+    "kuasa hukum",
+    "majelis hakim",
+    "jaksa penuntut umum",
+    "kpk",
+    "kejaksaan agung",
+    "gratifikasi",
+    "suap",
+    "pencucian uang",
+    "kerugian negara",
+    "tipikor",
+    "uang pengganti"
+  ],
+  "Legal & Press (EN)": [
+    "due process of law",
+    "obstruction of justice",
+    "money laundering",
+    "conflict of interest",
+    "abuse of power",
+    "freezing asset",
+    "asset recovery",
+    "judicial review",
+    "presumption of innocence",
+    "burden of proof",
+    "strong evidence",
+    "evidence",
+    "suspect",
+    "witness",
+    "whistleblower",
+    "class action",
+    "legal standing",
+    "legal team",
+    "law enforcement",
+    "official statement",
+    "press release",
+    "no comment",
+    "off the record",
+    "on the record",
+    "follow up",
+    "framing",
+    "deadlock",
+    "audit",
+    "compliance"
+  ]
+};
+
+    // =====================================================================
+    // 2. BILINGUAL UI DICTIONARY (INDONESIAN & ENGLISH)
+    // =====================================================================
+    const I18N = {
+      id: {
+        pageTitle: "KUTIP.AI — ASR Jurnalis Real-Time (Web AI)",
+        langSwitchTitle: "Ubah bahasa tampilan web (Indonesia / Inggris)",
+        startRecord: "● Mulai Liputan",
+        stopRecord: "■ Stop Liputan",
+        hotQuoteBtn: "★ Tandai Kutipan (B)",
+        hotQuoteTitle: "Pintasan Keyboard: Tekan huruf B",
+        iphoneBtn: "📱 Buka di HP",
+        iphoneBtnTitle: "Salin tautan publik untuk dibuka di HP atau perangkat lain",
+        settingsBtn: "⚙️ Pengaturan & Model",
+        settingsBtnTitle: "Buka pengaturan mikrofon, model AI browser, dan uji file audio",
+        resetBtn: "🗑️ Reset",
+        resetBtnTitle: "Bersihkan sesi wawancara",
+
+        lblSpeakerName: "Nama Narasumber",
+        speakerPlaceholder: "Contoh: Kuasa Hukum / JPU",
+        defaultSpeakerVal: "Kuasa Hukum Rizki Wardana",
+        fallbackSpeaker: "Narasumber",
+        lblMicSource: "Sumber Mikrofon",
+        refreshMicBtn: "🔄 Refresh",
+        refreshMicTitle: "Pindai ulang perangkat mikrofon browser",
+        defaultMicGeneric: "Mikrofon Default Browser",
+
+        lblModelSelect: "Model AI Browser (100% Lokal)",
+        optModelBase: "whisper-base (~110 MB - Seimbang & Cepat)",
+        optModelTiny: "whisper-tiny (~55 MB - Ringan untuk HP)",
+        optModelSmall: "whisper-small (~250 MB - Paling Akurat)",
+
+        lblLangSelect: "Mode Bahasa Transkripsi",
+        optLangId: "Indonesia + Istilah English",
+        optLangAuto: "Auto Bilingual (ID / EN)",
+        optLangEn: "Full English",
+
+        lblPromptGroup: "Injeksi Kosakata Hukum",
+        promptSwitchTitle: "Aktifkan bias kosakata hukum bilingual ID+EN",
+        lblPromptActive: "Prompt Hukum ID+EN Aktif",
+
+        lblAudioUpload: "Uji File Rekaman (.m4a / .wav / .mp3)",
+        uploadAudioBtn: "📂 Unggah & Transkrip Audio",
+        uploadAudioBusy: "⏳ Memproses file audio...",
+
+        metricLblStatus: "Status & Durasi Sesi",
+        metricSubDuration: "Durasi aktif:",
+        metricLblVis: "Visualizer Suara Mikrofon",
+        metricLblLat: "Latency Update",
+        metricSubAvgLat: "Rata-rata:",
+        metricLblRtf: "Real-Time Factor",
+        metricSubRtf: "Target real-time: < 1.000",
+        metricLblTotalQuotes: "Total Kutipan & Kata",
+        unitSentences: "kalimat",
+        unitWordsRecorded: "kata terekam",
+        metricLblHotQuotes: "★ Hot Quotes",
+        unitHotQuotes: "kutipan",
+        metricSubHotReady: "Siap muat ke rilis berita",
+
+        statusMap: {
+          "Idle": "Siaga (Idle)",
+          "Loading Model...": "Memuat Model AI...",
+          "Listening": "Mendengarkan",
+          "Transcribing": "Mentranskripsi",
+          "Stopped": "Dihentikan",
+          "Processing File": "Memproses Audio"
+        },
+
+        pillAll: "Semua",
+        pillHot: "★ Hot Quotes",
+        pillFact: "🟥 Pasal & Angka",
+        pillEn: "🟪 Istilah EN",
+        pillId: "🟦 Hukum ID",
+        searchPlaceholder: "🔍 Cari kata, pasal, nama...",
+        activeTermPrefix: (term) => `Menyaring kutipan dengan istilah/angka: "${term}"`,
+        clearTermFilterBtn: "Tampilkan Semua ✕",
+        jumpLiveBtn: "↓ Lompat ke Transkrip Terbaru",
+
+        partialInitial: "Siap menangkap suara narasumber langsung di browser (100% lokal tanpa API eksternal)...",
+        partialLoading: "Sedang mengunduh/memuat model Whisper ke cache browser (hanya sekali pada kunjungan pertama)...",
+        partialListening: "Mendengarkan pernyataan berikutnya...",
+        partialStopped: "Liputan dihentikan sementara. Klik Mulai Liputan untuk melanjutkan.",
+
+        emptyNoMatchTitle: "Tidak Ada Kutipan yang Cocok",
+        emptyNoMatchDesc: "Coba ubah filter kategori atau hapus kata kunci pencarian untuk melihat seluruh transkrip.",
+        emptyInitialTitle: "Belum Ada Pernyataan Terekam",
+        emptyInitialDesc: "Klik tombol hijau <strong>● Mulai Liputan</strong> di kanan atas untuk mulai merekam via mikrofon, atau unggah rekaman lewat menu <strong>⚙️ Pengaturan &amp; Model</strong>.",
+
+        audioSecSuffix: "d audio",
+        editedBadge: "Diedit",
+        copyBtn: "📋 Salin",
+        copyBtnTitle: "Salin kutipan siap kirim",
+        editBtn: "✏️ Edit",
+        editBtnTitle: "Koreksi ejaan nama/kutipan",
+        hotActiveBtn: "★ HOT QUOTE",
+        hotInactiveBtn: "☆ Tandai",
+        cancelBtn: "Batal",
+        saveChangesBtn: "Simpan Perubahan",
+
+        sidebarTitle: "Fakta, Pasal & Istilah Kunci",
+        legId: "Hukum ID",
+        legEn: "Legal EN",
+        legFact: "Pasal / Angka",
+        emptyFactsDesc: "Istilah hukum Indonesia, frasa <em>code-switching</em> Inggris, Pasal, serta nominal Rupiah/USD akan muncul otomatis di sini.",
+        factChipTitle: "Klik untuk menyaring kutipan dengan istilah ini",
+        categoryMap: {
+          "Pasal / Angka Fakta": "Pasal / Angka Fakta",
+          "Istilah Sidang (ID)": "Istilah Sidang (ID)",
+          "Legal & Press (EN)": "Legal & Press (EN)",
+          "Istilah Hukum": "Istilah Hukum"
+        },
+
+        exportMdBtn: "📰 Rilis Berita (.md)",
+        exportMdTitle: "Unduh draf berita format Markdown",
+        exportTxtBtn: "📊 Uji WER (.txt)",
+        exportTxtTitle: "Unduh teks murni untuk uji WER",
+
+        modalIphoneTitle: "📱 Buka KUTIP.AI di HP / Perangkat Lain",
+        modalIphoneDesc: "Versi web ini menjalankan model Whisper <strong>100% lokal di dalam browser perangkat</strong> (WebGPU / WebAssembly) tanpa mengirim suara ke server eksternal. Salin tautan berikut untuk dibuka di Safari iPhone, Chrome Android, atau laptop lain:",
+        copyUrlBtn: "Salin URL",
+        modalIphoneTip: "Tips perangkat HP: Pilih model <strong>whisper-tiny (~55 MB)</strong> pada menu <em>Pengaturan &amp; Model</em> agar pengunduhan pertama lebih cepat dan hemat memori. Setelah diunduh sekali, model tersimpan otomatis di cache browser.",
+        closeModalBtn: "Tutup",
+
+        progressDownloading: (file) => `Mengunduh model lokal ke browser: ${file || "ONNX weights"}...`,
+        progressInit: (model, dev) => `Menyiapkan ${model} (${dev.toUpperCase()})...`,
+        toastModelReady: (model, dev) => `✅ Model siap (${model.split("/").pop()} • ${dev.toUpperCase()})`,
+        toastModelError: (msg) => `⚠️ Gagal memuat model: ${msg}`,
+        toastMicDenied: "⚠️ Izin mikrofon ditolak atau tidak tersedia. Pastikan halaman dibuka via HTTPS/localhost.",
+        toastMicsRefreshed: (n) => `🎙️ Daftar mikrofon diperbarui (${n} perangkat ditemukan)`,
+        toastHotAdded: (id) => `★ Kutipan #${id} ditandai sebagai Hot Quote`,
+        toastHotRemoved: (id) => `Kutipan #${id} dihapus dari Hot Quote`,
+        toastQuoteEdited: (id) => `✏️ Kutipan #${id} berhasil diperbarui`,
+        toastSessionCleared: "🗑️ Sesi transkripsi telah direset",
+        toastUrlCopied: "📋 Tautan web KUTIP.AI disalin!",
+        toastConfigUpdating: "⚙️ Memperbarui model AI lokal browser...",
+        toastMicSwitching: "🎙️ Mengganti perangkat mikrofon...",
+        toastNoQuoteToTag: "Belum ada kutipan untuk ditandai.",
+        toastQuoteCopied: (id) => `📋 Kutipan #${id} disalin ke clipboard!`,
+        toastNoExportMd: "Belum ada transkrip wawancara untuk diekspor.",
+        toastExportMdDone: "📰 Draf Rilis Berita (.md) berhasil diunduh!",
+        toastNoExportWer: "Belum ada transkrip untuk uji WER.",
+        toastExportWerDone: "📊 File Uji WER (.txt) berhasil diunduh!",
+        toastLangSwitched: "🇮🇩 Bahasa tampilan diubah ke Bahasa Indonesia",
+        toastFileStart: (name) => `📂 Memproses file audio "${name}" secara lokal...`,
+        toastFileDone: (n) => `✅ Selesai mentranskrip file audio (${n} segmen)!`,
+        toastFileError: (msg) => `⚠️ Gagal membaca file audio: ${msg}`,
+        confirmClear: "Hapus seluruh transkrip pada sesi wawancara ini?",
+
+        mdHeading: "# KUTIP.AI — DRAF BREAKING NEWS WAWANCARA SEUSAI SIDANG (BILINGUAL)",
+        mdSpeaker: "Narasumber",
+        mdTime: "Waktu Liputan",
+        mdEntities: "Istilah Hukum / Code-Switching / Angka Terdeteksi",
+        mdHotHeading: "## ★ Kutipan Utama (Hot Quotes Siap Muat)",
+        mdNoHot: "*Belum ada kutipan yang ditandai bintang.*",
+        mdFullHeading: "## Transkrip Lengkap Wawancara",
+        mdLocale: "id-ID",
+        tzSuffix: "WIB"
+      },
+
+      en: {
+        pageTitle: "KUTIP.AI — Real-Time Journalist ASR (Web AI)",
+        langSwitchTitle: "Switch web interface language (Indonesian / English)",
+        startRecord: "● Start Recording",
+        stopRecord: "■ Stop Recording",
+        hotQuoteBtn: "★ Tag Hot Quote (B)",
+        hotQuoteTitle: "Keyboard Shortcut: Press B",
+        iphoneBtn: "📱 Open on Phone",
+        iphoneBtnTitle: "Copy public link to open on phone or another device",
+        settingsBtn: "⚙️ Settings & Model",
+        settingsBtnTitle: "Open microphone, browser AI model, and audio file test settings",
+        resetBtn: "🗑️ Reset",
+        resetBtnTitle: "Clear interview session",
+
+        lblSpeakerName: "Speaker Name",
+        speakerPlaceholder: "e.g., Legal Counsel / Prosecutor",
+        defaultSpeakerVal: "Legal Counsel of Rizki Wardana",
+        fallbackSpeaker: "Speaker",
+        lblMicSource: "Microphone Source",
+        refreshMicBtn: "🔄 Refresh",
+        refreshMicTitle: "Rescan browser microphone devices",
+        defaultMicGeneric: "Browser Default Microphone",
+
+        lblModelSelect: "Browser AI Model (100% Local)",
+        optModelBase: "whisper-base (~110 MB - Balanced & Fast)",
+        optModelTiny: "whisper-tiny (~55 MB - Lightweight for Mobile)",
+        optModelSmall: "whisper-small (~250 MB - Highest Accuracy)",
+
+        lblLangSelect: "Transcription Language Mode",
+        optLangId: "Indonesian + English Terms",
+        optLangAuto: "Auto Bilingual (ID / EN)",
+        optLangEn: "Full English Only",
+
+        lblPromptGroup: "Legal Vocabulary Prompt",
+        promptSwitchTitle: "Enable bilingual ID+EN legal vocabulary bias",
+        lblPromptActive: "ID+EN Legal Prompt Active",
+
+        lblAudioUpload: "Test Audio File (.m4a / .wav / .mp3)",
+        uploadAudioBtn: "📂 Upload & Transcribe Audio",
+        uploadAudioBusy: "⏳ Processing audio file...",
+
+        metricLblStatus: "Session Status & Duration",
+        metricSubDuration: "Active duration:",
+        metricLblVis: "Mic Audio Visualizer",
+        metricLblLat: "Update Latency",
+        metricSubAvgLat: "Average:",
+        metricLblRtf: "Real-Time Factor",
+        metricSubRtf: "Real-time target: < 1.000",
+        metricLblTotalQuotes: "Total Quotes & Words",
+        unitSentences: "segments",
+        unitWordsRecorded: "words captured",
+        metricLblHotQuotes: "★ Hot Quotes",
+        unitHotQuotes: "starred",
+        metricSubHotReady: "Ready for news draft",
+
+        statusMap: {
+          "Idle": "Idle",
+          "Loading Model...": "Loading AI Model...",
+          "Listening": "Listening",
+          "Transcribing": "Transcribing",
+          "Stopped": "Stopped",
+          "Processing File": "Processing Audio"
+        },
+
+        pillAll: "All",
+        pillHot: "★ Hot Quotes",
+        pillFact: "🟥 Articles & Figures",
+        pillEn: "🟪 EN Terms",
+        pillId: "🟦 ID Legal",
+        searchPlaceholder: "🔍 Search words, articles, names...",
+        activeTermPrefix: (term) => `Filtering quotes by term/figure: "${term}"`,
+        clearTermFilterBtn: "Show All ✕",
+        jumpLiveBtn: "↓ Jump to Latest Transcript",
+
+        partialInitial: "Ready to capture speaker audio locally in your browser (100% offline-capable, zero external APIs)...",
+        partialLoading: "Downloading/loading Whisper model into browser cache (first visit only)...",
+        partialListening: "Listening for the next statement...",
+        partialStopped: "Recording paused. Click Start Recording to resume.",
+
+        emptyNoMatchTitle: "No Matching Quotes Found",
+        emptyNoMatchDesc: "Try changing the category filter or clearing your search query to view all transcripts.",
+        emptyInitialTitle: "No Statements Recorded Yet",
+        emptyInitialDesc: "Click the green <strong>● Start Recording</strong> button at the top right to transcribe from your mic, or upload a clip via <strong>⚙️ Settings &amp; Model</strong>.",
+
+        audioSecSuffix: "s audio",
+        editedBadge: "Edited",
+        copyBtn: "📋 Copy",
+        copyBtnTitle: "Copy formatted quote",
+        editBtn: "✏️ Edit",
+        editBtnTitle: "Edit speaker or quote spelling",
+        hotActiveBtn: "★ HOT QUOTE",
+        hotInactiveBtn: "☆ Tag Quote",
+        cancelBtn: "Cancel",
+        saveChangesBtn: "Save Changes",
+
+        sidebarTitle: "Key Facts, Articles & Terms",
+        legId: "ID Legal",
+        legEn: "EN Legal",
+        legFact: "Article / Figure",
+        emptyFactsDesc: "Indonesian legal terms, English <em>code-switching</em> phrases, legal articles, and IDR/USD figures will appear here automatically.",
+        factChipTitle: "Click to filter quotes containing this term",
+        categoryMap: {
+          "Pasal / Angka Fakta": "Legal Article / Key Figure",
+          "Istilah Sidang (ID)": "Courtroom Term (ID)",
+          "Legal & Press (EN)": "Legal & Press (EN)",
+          "Istilah Hukum": "Legal Term"
+        },
+
+        exportMdBtn: "📰 News Draft (.md)",
+        exportMdTitle: "Download Markdown news draft",
+        exportTxtBtn: "📊 WER Test (.txt)",
+        exportTxtTitle: "Download plain text for WER testing",
+
+        modalIphoneTitle: "📱 Open KUTIP.AI on Phone / Other Devices",
+        modalIphoneDesc: "This web version runs Whisper <strong>100% locally inside your device browser</strong> (WebGPU / WebAssembly) without sending audio to external servers. Copy this link to open on iPhone Safari, Android Chrome, or any laptop:",
+        copyUrlBtn: "Copy URL",
+        modalIphoneTip: "Mobile tip: Select <strong>whisper-tiny (~55 MB)</strong> under <em>Settings &amp; Model</em> for faster initial download and lower memory usage. Once downloaded, the model stays cached in your browser.",
+        closeModalBtn: "Close",
+
+        progressDownloading: (file) => `Downloading local model to browser: ${file || "ONNX weights"}...`,
+        progressInit: (model, dev) => `Preparing ${model} (${dev.toUpperCase()})...`,
+        toastModelReady: (model, dev) => `✅ Model ready (${model.split("/").pop()} • ${dev.toUpperCase()})`,
+        toastModelError: (msg) => `⚠️ Failed to load model: ${msg}`,
+        toastMicDenied: "⚠️ Microphone permission denied or unavailable. Make sure page is served over HTTPS or localhost.",
+        toastMicsRefreshed: (n) => `🎙️ Microphone list refreshed (${n} devices found)`,
+        toastHotAdded: (id) => `★ Quote #${id} tagged as Hot Quote`,
+        toastHotRemoved: (id) => `Quote #${id} removed from Hot Quotes`,
+        toastQuoteEdited: (id) => `✏️ Quote #${id} updated`,
+        toastSessionCleared: "🗑️ Transcription session reset",
+        toastUrlCopied: "📋 KUTIP.AI web URL copied!",
+        toastConfigUpdating: "⚙️ Switching local browser AI model...",
+        toastMicSwitching: "🎙️ Switching microphone input device...",
+        toastNoQuoteToTag: "No quotes available to tag yet.",
+        toastQuoteCopied: (id) => `📋 Quote #${id} copied to clipboard!`,
+        toastNoExportMd: "No interview transcript available to export yet.",
+        toastExportMdDone: "📰 News Draft (.md) downloaded!",
+        toastNoExportWer: "No transcript available for WER test yet.",
+        toastExportWerDone: "📊 WER Test (.txt) downloaded!",
+        toastLangSwitched: "🇬🇧 Interface language switched to English",
+        toastFileStart: (name) => `📂 Transcribing audio file "${name}" locally...`,
+        toastFileDone: (n) => `✅ Audio file transcribed (${n} segments)!`,
+        toastFileError: (msg) => `⚠️ Failed to decode audio file: ${msg}`,
+        confirmClear: "Clear all transcripts in this interview session?",
+
+        mdHeading: "# KUTIP.AI — POST-HEARING BREAKING NEWS DRAFT (BILINGUAL)",
+        mdSpeaker: "Speaker",
+        mdTime: "Coverage Time",
+        mdEntities: "Detected Legal Terms / Code-Switching / Figures",
+        mdHotHeading: "## ★ Key Quotes (Publish-Ready Hot Quotes)",
+        mdNoHot: "*No quotes have been starred yet.*",
+        mdFullHeading: "## Full Interview Transcript",
+        mdLocale: "en-US",
+        tzSuffix: "WIB"
+      }
+    };
+
+    // =====================================================================
+    // 3. BILINGUAL LEGAL HIGHLIGHTER (PORTED FROM app.py)
+    // =====================================================================
+    class BilingualLegalHighlighter {
+      constructor(glossaryObj) {
+        this.termToCategory = {};
+        this.regex = null;
+        this.loadGlossary(glossaryObj);
+      }
+
+      escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      loadGlossary(data) {
+        this.termToCategory = {};
+        Object.entries(data || {}).forEach(([category, terms]) => {
+          (terms || []).forEach((term) => {
+            const clean = String(term).trim().toLowerCase();
+            if (clean) this.termToCategory[clean] = category;
+          });
+        });
+
+        const factPatterns = [
+          "pasal\\s+\\d+(?:\\s+ayat\\s*\\(?\\d+\\)?)?",
+          "article\\s+\\d+",
+          "(?:rp\\.?\\s*)?\\d+(?:[.,]\\d+)?\\s*(?:ribu|juta|miliar|milyar|triliun)(?:\\s+rupiah)?",
+          "(?:usd\\s*|\\$\\s*)?\\d+(?:[.,]\\d+)?\\s*(?:million|billion|thousand)(?:\\s+dollars?)?",
+          "\\d+\\s+(?:tahun|bulan)\\s+(?:penjara|kurungan|tahanan)",
+          "\\d+\\s+(?:years?|months?)\\s+(?:in\\s+prison|imprisonment|jail)"
+        ];
+
+        const factGroup = `(?<fact>(?:^|[^A-Za-z0-9_])(?:${factPatterns.join("|")})(?![A-Za-z0-9_]))`;
+        const sortedTerms = Object.keys(this.termToCategory).sort((a, b) => b.length - a.length);
+        let combined = factGroup;
+
+        if (sortedTerms.length) {
+          const escaped = sortedTerms.map((t) => this.escapeRegExp(t));
+          const termGroup = `(?<term>(?:^|[^A-Za-z0-9_])(?:${escaped.join("|")})(?![A-Za-z0-9_]))`;
+          combined = `${factGroup}|${termGroup}`;
+        }
+        this.regex = new RegExp(combined, "gi");
+      }
+
+      process(text) {
+        if (!text) return { html: "", entities: [] };
+        const parts = [];
+        const detected = [];
+        let lastIdx = 0;
+
+        this.regex.lastIndex = 0;
+        let match;
+        while ((match = this.regex.exec(text)) !== null) {
+          let start = match.index;
+          let raw = match[0];
+
+          // Preserve leading separator captured by (?:^|[^A-Za-z0-9_])
+          if (raw.length > 0 && /[^A-Za-z0-9_$]/.test(raw[0])) {
+            parts.push(this.escapeHtml(text.slice(lastIdx, start + 1)));
+            start += 1;
+            raw = raw.slice(1);
+          } else {
+            parts.push(this.escapeHtml(text.slice(lastIdx, start)));
+          }
+
+          const end = start + raw.length;
+          const canonical = raw.trim().toLowerCase().replace(/\s+/g, " ");
+
+          let category;
+          let cssClass;
+          let tagType;
+
+          if (match.groups && match.groups.fact) {
+            category = "Pasal / Angka Fakta";
+            cssClass = "kw-fact";
+            tagType = "fact";
+          } else {
+            category = this.termToCategory[canonical] || "Istilah Hukum";
+            const isEn = category.includes("(EN)");
+            cssClass = isEn ? "kw-en" : "kw-id";
+            tagType = isEn ? "en" : "id";
+          }
+
+          parts.push(
+            `<mark class="kw ${cssClass}" data-term="${this.escapeHtml(canonical)}" ` +
+            `data-kind="${tagType}" title="${this.escapeHtml(category)}">${this.escapeHtml(raw)}</mark>`
+          );
+          detected.push({ term: canonical, category, kind: tagType });
+          lastIdx = end;
+        }
+
+        parts.push(this.escapeHtml(text.slice(lastIdx)));
+        return { html: parts.join(""), entities: detected };
+      }
+    }
+
+    const highlighter = new BilingualLegalHighlighter(FALLBACK_GLOSSARY);
+
+    // Load live repo glossary JSON if served via HTTP/GitHub Pages
+    fetch("./bilingual_legal_glossary.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) highlighter.loadGlossary(data);
+      })
+      .catch(() => {});
+
+    // =====================================================================
+    // 4. APPLICATION STATE & WEB WORKER (TRANSFORMERS.JS)
+    // =====================================================================
+    const SAMPLE_RATE = 16000;
+    const FRAME_SAMPLES = 512;          // 32 ms @ 16 kHz
+    const FRAME_DURATION_S = FRAME_SAMPLES / SAMPLE_RATE;
+    const PRE_ROLL_FRAMES = 10;         // ~320 ms pre-roll
+    const PARTIAL_INTERVAL_MS = 1250;   // Live partial every ~1.25s when worker is idle
+    const MIN_PARTIAL_AUDIO_S = 0.70;
+    const SILENCE_FINALIZE_S = 0.75;    // 0.75s pause finalizes quote
+    const MAX_SEGMENT_S = 10.0;
+    const MIN_FINAL_AUDIO_S = 0.45;
+
+    let uiLang = localStorage.getItem("kutip_ui_lang") === "en" ? "en" : "id";
+    let isRunning = false;
+    let currentState = "Idle";
+    let partialMode = "initial";
+    let lastPartialRawText = "";
+
+    let quotes = [];
+    let latenciesMs = [];
+    let quoteCounter = 0;
+    let activeCategory = "all";
+    let activeTerm = null;
+    let searchQuery = "";
+    let editingId = null;
+    let userScrolledUp = false;
+
+    // Timer
+    let timerSeconds = 0;
+    let timerInterval = null;
+
+    // Model & Worker state
+    let asrWorker = null;
+    let modelReady = false;
+    let modelLoading = false;
+    let activeModelId = "onnx-community/whisper-base";
+    let activeDevice = "wasm";
+    let workerBusy = false;
+    let jobSeq = 0;
+    let pendingFinalQueue = [];
+    let fileProcessingResolve = null;
+
+    // Audio Capture & VAD state
+    let mediaStream = null;
+    let audioCtx = null;
+    let sourceNode = null;
+    let captureNode = null;
+    let silentGainNode = null;
+    let resampleBuffer = [];
+
+    let preRollFrames = [];
+    let activeFrames = [];
+    let isSpeaking = false;
+    let silenceFrames = 0;
+    let noiseFloor = 0.004;
+    let lastPartialTs = 0;
+    let lastVisTs = 0;
+
+    let cachedMics = [];
+    let selectedMicId = "default";
+
+    function t(key) {
+      return I18N[uiLang][key];
+    }
+
+    function translateCategory(rawCat, kind) {
+      const map = I18N[uiLang].categoryMap;
+      if (map[rawCat]) return map[rawCat];
+      if (kind === "fact") return map["Pasal / Angka Fakta"];
+      if (kind === "en") return map["Legal & Press (EN)"];
+      if (kind === "id") return map["Istilah Sidang (ID)"];
+      return rawCat;
+    }
+
+    function localizeQuoteHtml(rawHtml) {
+      if (uiLang === "id") return rawHtml;
+      return rawHtml
+        .replace(/title="Pasal \/ Angka Fakta"/g, 'title="Legal Article / Key Figure"')
+        .replace(/title="Istilah Sidang \(ID\)"/g, 'title="Courtroom Term (ID)"')
+        .replace(/title="Istilah Hukum"/g, 'title="Legal Term"');
+    }
+
+    function showToast(message) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    // Build 16 equalizer bars
+    const NUM_BARS = 16;
+    const eqContainer = document.getElementById("eqBars");
+    const barMultipliers = [0.45, 0.65, 0.85, 1.0, 0.78, 0.95, 1.12, 0.88, 1.05, 0.92, 1.15, 0.82, 0.96, 0.72, 0.58, 0.42];
+    for (let i = 0; i < NUM_BARS; i++) {
+      const b = document.createElement("div");
+      b.className = "eq-bar";
+      eqContainer.appendChild(b);
+    }
+
+    const quotesListEl = document.getElementById("quotesList");
+    quotesListEl.addEventListener("scroll", () => {
+      const distanceFromBottom = quotesListEl.scrollHeight - quotesListEl.scrollTop - quotesListEl.clientHeight;
+      userScrolledUp = distanceFromBottom > 90;
+      document.getElementById("jumpLiveBtn").classList.toggle("show", userScrolledUp && quotes.length > 0);
+    });
+
+    function scrollToBottom(force = false) {
+      if (force || !userScrolledUp) {
+        quotesListEl.scrollTop = quotesListEl.scrollHeight;
+        userScrolledUp = false;
+        document.getElementById("jumpLiveBtn").classList.remove("show");
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (isRunning) {
+          timerSeconds++;
+          const mins = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+          const secs = String(timerSeconds % 60).padStart(2, "0");
+          document.getElementById("timerVal").textContent = `${mins}:${secs}`;
+        }
+      }, 1000);
+    }
+    startTimer();
+
+    // =====================================================================
+    // 5. WEB WORKER LIFECYCLE & JOB QUEUE
+    // =====================================================================
+    function initWorker() {
+      if (asrWorker) return;
+      asrWorker = new Worker("./asr-worker.js", { type: "module" });
+
+      asrWorker.onmessage = (event) => {
+        const data = event.data || {};
+
+        if (data.type === "loading_start") {
+          modelLoading = true;
+          modelReady = false;
+          const bar = document.getElementById("modelProgressBar");
+          bar.classList.add("show");
+          document.getElementById("modelProgressText").textContent = t("progressInit")(
+            data.model.split("/").pop(),
+            data.targetDevice || "wasm"
+          );
+          document.getElementById("modelProgressFill").style.width = "5%";
+          document.getElementById("modelProgressPct").textContent = "5%";
+          syncRunningState("Loading Model...");
+          if (!isRunning) {
+            partialMode = "loading";
+            refreshPartialDockText();
+          }
+        } else if (data.type === "progress") {
+          if (typeof data.progress === "number") {
+            const pct = Math.min(99, Math.max(1, Math.round(data.progress)));
+            document.getElementById("modelProgressBar").classList.add("show");
+            document.getElementById("modelProgressText").textContent = t("progressDownloading")(data.file);
+            document.getElementById("modelProgressFill").style.width = `${pct}%`;
+            document.getElementById("modelProgressPct").textContent = `${pct}%`;
+          }
+        } else if (data.type === "ready") {
+          modelLoading = false;
+          modelReady = true;
+          activeModelId = data.model;
+          activeDevice = data.device || "wasm";
+
+          document.getElementById("modelProgressFill").style.width = "100%";
+          document.getElementById("modelProgressPct").textContent = "100%";
+          setTimeout(() => {
+            document.getElementById("modelProgressBar").classList.remove("show");
+          }, 600);
+
+          const badge = document.getElementById("engineBadge");
+          badge.textContent = `${activeDevice.toUpperCase()} • ${activeModelId.split("/").pop()}`;
+          badge.classList.add("ready");
+          document.getElementById("vadLabel").textContent =
+            `Adaptive VAD (16 kHz) • ${activeDevice.toUpperCase()}`;
+
+          showToast(t("toastModelReady")(activeModelId, activeDevice));
+          syncRunningState(isRunning ? "Listening" : "Idle");
+          resetPartialDock();
+          drainPendingQueue();
+        } else if (data.type === "result") {
+          workerBusy = false;
+
+          if (data.kind === "partial") {
+            if (isRunning && isSpeaking && data.text) {
+              partialMode = "active";
+              lastPartialRawText = data.text;
+              const dock = document.getElementById("partialDock");
+              dock.classList.add("active-speech");
+              document.getElementById("partialText").textContent = "🎙️ " + data.text + " ...";
+              document.getElementById("partialMeta").textContent = `${data.latency_ms} ms • RTF ${data.rtf}`;
+              document.getElementById("latVal").textContent = `${data.latency_ms} ms`;
+              document.getElementById("rtfVal").textContent = data.rtf.toFixed(3);
+            }
+          } else if (data.kind === "final" || data.kind === "file") {
+            if (data.text) {
+              addFinalQuote(data.text, data.audio_s, data.latency_ms, data.rtf);
+            } else if (data.kind === "final") {
+              resetPartialDock();
+            }
+            if (data.kind === "file" && fileProcessingResolve) {
+              const done = fileProcessingResolve;
+              fileProcessingResolve = null;
+              done(data.text ? 1 : 0);
+            }
+          }
+
+          drainPendingQueue();
+        } else if (data.type === "error") {
+          workerBusy = false;
+          if (data.stage === "load") {
+            modelLoading = false;
+            modelReady = false;
+            document.getElementById("modelProgressBar").classList.remove("show");
+            syncRunningState(isRunning ? "Listening" : "Idle");
+            showToast(t("toastModelError")(data.message));
+          } else {
+            if (data.kind === "file" && fileProcessingResolve) {
+              const done = fileProcessingResolve;
+              fileProcessingResolve = null;
+              done(0);
+            }
+            drainPendingQueue();
+          }
+        }
+      };
+
+      asrWorker.onerror = (err) => {
+        modelLoading = false;
+        workerBusy = false;
+        showToast(t("toastModelError")(err.message || "Worker error"));
+      };
+    }
+
+    function ensureModelLoaded(forceModelId = null) {
+      initWorker();
+      const targetModel = forceModelId || document.getElementById("modelSelect").value;
+      if (modelReady && activeModelId === targetModel) return;
+      if (modelLoading && activeModelId === targetModel) return;
+      activeModelId = targetModel;
+      modelReady = false;
+      asrWorker.postMessage({ type: "load", model: targetModel });
+    }
+
+    function dispatchTranscribe(audioFloat32, kind) {
+      if (!modelReady || workerBusy) return false;
+      workerBusy = true;
+      jobSeq += 1;
+      const language = document.getElementById("langSelect").value;
+      const usePrompt = document.getElementById("promptToggle").checked;
+      const copy = new Float32Array(audioFloat32);
+      asrWorker.postMessage(
+        {
+          type: "transcribe",
+          jobId: jobSeq,
+          kind,
+          audio: copy,
+          language,
+          usePrompt,
+        },
+        [copy.buffer]
+      );
+      return true;
+    }
+
+    function drainPendingQueue() {
+      if (!modelReady || workerBusy || pendingFinalQueue.length === 0) return;
+      const nextAudio = pendingFinalQueue.shift();
+      dispatchTranscribe(nextAudio, "final");
+    }
+
+    // =====================================================================
+    // 6. REAL-TIME MICROPHONE CAPTURE, 16 kHz RESAMPLING & ADAPTIVE VAD
+    // =====================================================================
+    function downsampleTo16k(inputFloat32, inputSampleRate) {
+      if (inputSampleRate === SAMPLE_RATE) return inputFloat32;
+      const ratio = inputSampleRate / SAMPLE_RATE;
+      const outLen = Math.floor(inputFloat32.length / ratio);
+      const result = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const srcPos = i * ratio;
+        const idx = Math.floor(srcPos);
+        const frac = srcPos - idx;
+        const s0 = inputFloat32[idx] || 0;
+        const s1 = inputFloat32[Math.min(idx + 1, inputFloat32.length - 1)] || 0;
+        result[i] = s0 + (s1 - s0) * frac;
+      }
+      return result;
+    }
+
+    function concatFloat32Arrays(chunks) {
+      let total = 0;
+      for (const c of chunks) total += c.length;
+      const out = new Float32Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        out.set(c, offset);
+        offset += c.length;
+      }
+      return out;
+    }
+
+    function handleIncomingPCM(rawChunk, sourceSampleRate) {
+      if (!isRunning) return;
+      const downsampled = downsampleTo16k(rawChunk, sourceSampleRate);
+      for (let i = 0; i < downsampled.length; i++) {
+        resampleBuffer.push(downsampled[i]);
+      }
+
+      const silenceLimit = Math.round(SILENCE_FINALIZE_S / FRAME_DURATION_S);
+      const maxSegmentLimit = Math.round(MAX_SEGMENT_S / FRAME_DURATION_S);
+      let latestRms = 0;
+
+      while (resampleBuffer.length >= FRAME_SAMPLES) {
+        const frame = new Float32Array(resampleBuffer.splice(0, FRAME_SAMPLES));
+        let sumSq = 0;
+        for (let i = 0; i < frame.length; i++) sumSq += frame[i] * frame[i];
+        const rms = Math.sqrt(sumSq / frame.length + 1e-12);
+        if (rms > latestRms) latestRms = rms;
+
+        // Adaptive threshold tracks room noise smoothly during silence
+        const threshold = Math.max(0.014, noiseFloor * 2.5);
+        const speechDetected = rms >= threshold;
+
+        if (!isSpeaking) {
+          noiseFloor = 0.97 * noiseFloor + 0.03 * Math.min(rms, 0.04);
+          preRollFrames.push(frame);
+          if (preRollFrames.length > PRE_ROLL_FRAMES) preRollFrames.shift();
+
+          if (speechDetected) {
+            isSpeaking = true;
+            silenceFrames = 0;
+            activeFrames = [...preRollFrames];
+            preRollFrames = [];
+            lastPartialTs = performance.now();
+            if (modelReady) syncRunningState("Transcribing");
+          }
+        } else {
+          activeFrames.push(frame);
+          if (speechDetected) {
+            silenceFrames = 0;
+          } else {
+            silenceFrames += 1;
+          }
+
+          if (silenceFrames >= silenceLimit || activeFrames.length >= maxSegmentLimit) {
+            const trim = Math.max(0, silenceFrames - 5);
+            const usable =
+              trim > 0 && trim < activeFrames.length
+                ? activeFrames.slice(0, activeFrames.length - trim)
+                : activeFrames;
+            const segAudio = concatFloat32Arrays(usable);
+            const durationS = segAudio.length / SAMPLE_RATE;
+
+            if (durationS >= MIN_FINAL_AUDIO_S) {
+              if (modelReady && !workerBusy) {
+                dispatchTranscribe(segAudio, "final");
+              } else {
+                pendingFinalQueue.push(segAudio);
+              }
+            } else {
+              resetPartialDock();
+            }
+
+            activeFrames = [];
+            isSpeaking = false;
+            silenceFrames = 0;
+            if (modelReady) syncRunningState("Listening");
+          }
+        }
+      }
+
+      const now = performance.now();
+      if (now - lastVisTs >= 85) {
+        updateVisualizer(Math.min(latestRms * 8.5, 1.0));
+        lastVisTs = now;
+      }
+
+      // Periodic live partial while speaking (only if worker is free)
+      if (isSpeaking && modelReady && !workerBusy && now - lastPartialTs >= PARTIAL_INTERVAL_MS) {
+        const curDur = activeFrames.length * FRAME_DURATION_S;
+        if (curDur >= MIN_PARTIAL_AUDIO_S) {
+          const snap = concatFloat32Arrays(activeFrames);
+          dispatchTranscribe(snap, "partial");
+          lastPartialTs = now;
+        }
+      }
+    }
+
+    async function startRecording() {
+      if (isRunning) return;
+
+      // Start loading AI model in background if not yet ready
+      ensureModelLoaded();
+
+      try {
+        const constraints = {
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            ...(selectedMicId && selectedMicId !== "default"
+              ? { deviceId: { exact: selectedMicId } }
+              : {}),
+          },
+        };
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        showToast(t("toastMicDenied"));
+        return;
+      }
+
+      // Populate full mic device names once permission is granted
+      refreshMics(false);
+
+      const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextCls();
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+      silentGainNode = audioCtx.createGain();
+      silentGainNode.gain.value = 0;
+
+      // Prefer modern AudioWorklet via Blob, fallback cleanly to ScriptProcessorNode
+      let workletAttached = false;
+      if (audioCtx.audioWorklet && window.Blob && window.URL) {
+        try {
+          const processorCode = `
+            class KutipPCMProcessor extends AudioWorkletProcessor {
+              process(inputs) {
+                const input = inputs[0];
+                if (input && input[0] && input[0].length) {
+                  this.port.postMessage(new Float32Array(input[0]));
+                }
+                return true;
+              }
+            }
+            registerProcessor("kutip-pcm-processor", KutipPCMProcessor);
+          `;
+          const blobUrl = URL.createObjectURL(
+            new Blob([processorCode], { type: "application/javascript" })
+          );
+          await audioCtx.audioWorklet.addModule(blobUrl);
+          URL.revokeObjectURL(blobUrl);
+
+          const workletNode = new AudioWorkletNode(audioCtx, "kutip-pcm-processor");
+          workletNode.port.onmessage = (e) => {
+            handleIncomingPCM(e.data, audioCtx.sampleRate);
+          };
+          sourceNode.connect(workletNode);
+          workletNode.connect(silentGainNode);
+          silentGainNode.connect(audioCtx.destination);
+          captureNode = workletNode;
+          workletAttached = true;
+        } catch {
+          workletAttached = false;
+        }
+      }
+
+      if (!workletAttached) {
+        const scriptNode = audioCtx.createScriptProcessor(2048, 1, 1);
+        scriptNode.onaudioprocess = (e) => {
+          const data = e.inputBuffer.getChannelData(0);
+          handleIncomingPCM(new Float32Array(data), audioCtx.sampleRate);
+        };
+        sourceNode.connect(scriptNode);
+        scriptNode.connect(silentGainNode);
+        silentGainNode.connect(audioCtx.destination);
+        captureNode = scriptNode;
+      }
+
+      resampleBuffer = [];
+      preRollFrames = [];
+      activeFrames = [];
+      isSpeaking = false;
+      silenceFrames = 0;
+      isRunning = true;
+
+      syncRunningState(modelReady ? "Listening" : "Loading Model...");
+      partialMode = modelReady ? "listening" : "loading";
+      refreshPartialDockText();
+    }
+
+    function stopRecording() {
+      if (!isRunning) return;
+      isRunning = false;
+
+      // Flush remaining spoken segment if long enough
+      if (activeFrames.length * FRAME_DURATION_S >= MIN_FINAL_AUDIO_S) {
+        const segAudio = concatFloat32Arrays(activeFrames);
+        if (modelReady && !workerBusy) {
+          dispatchTranscribe(segAudio, "final");
+        } else {
+          pendingFinalQueue.push(segAudio);
+        }
+      }
+
+      activeFrames = [];
+      preRollFrames = [];
+      resampleBuffer = [];
+      isSpeaking = false;
+      silenceFrames = 0;
+
+      if (captureNode) {
+        try { captureNode.disconnect(); } catch {}
+        captureNode = null;
+      }
+      if (sourceNode) {
+        try { sourceNode.disconnect(); } catch {}
+        sourceNode = null;
+      }
+      if (silentGainNode) {
+        try { silentGainNode.disconnect(); } catch {}
+        silentGainNode = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((tr) => tr.stop());
+        mediaStream = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch {}
+        audioCtx = null;
+      }
+
+      updateVisualizer(0);
+      syncRunningState("Stopped");
+      partialMode = "stopped";
+      refreshPartialDockText();
+    }
+
+    function toggleRecording() {
+      if (isRunning) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    }
+
+    // =====================================================================
+    // 7. AUDIO FILE UPLOAD TESTING (.m4a / .wav / .mp3)
+    // =====================================================================
+    async function handleAudioFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+
+      if (isRunning) stopRecording();
+
+      const btn = document.getElementById("uploadAudioBtn");
+      btn.disabled = true;
+      btn.textContent = t("uploadAudioBusy");
+      showToast(t("toastFileStart")(file.name));
+
+      try {
+        // Ensure model is loaded and wait until ready
+        ensureModelLoaded();
+        if (!modelReady) {
+          await new Promise((resolve, reject) => {
+            const check = setInterval(() => {
+              if (modelReady) {
+                clearInterval(check);
+                resolve();
+              } else if (!modelLoading) {
+                clearInterval(check);
+                reject(new Error("Model loading cancelled or failed"));
+              }
+            }, 200);
+          });
+        }
+
+        syncRunningState("Processing File");
+        const arrayBuf = await file.arrayBuffer();
+        const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+        const decodeCtx = new AudioContextCls();
+        const decoded = await decodeCtx.decodeAudioData(arrayBuf);
+        try { await decodeCtx.close(); } catch {}
+
+        // Resample to 16 kHz mono using OfflineAudioContext
+        const targetLength = Math.max(1, Math.ceil(decoded.duration * SAMPLE_RATE));
+        const offlineCtx = new OfflineAudioContext(1, targetLength, SAMPLE_RATE);
+        const bufSrc = offlineCtx.createBufferSource();
+        bufSrc.buffer = decoded;
+        bufSrc.connect(offlineCtx.destination);
+        bufSrc.start(0);
+        const rendered = await offlineCtx.startRendering();
+        const pcm16k = rendered.getChannelData(0);
+
+        // Split long audio into <= 25s chunks so quote cards stay crisp
+        const chunkSamples = SAMPLE_RATE * 25;
+        let produced = 0;
+        for (let offset = 0; offset < pcm16k.length; offset += chunkSamples) {
+          const slice = pcm16k.slice(offset, Math.min(offset + chunkSamples, pcm16k.length));
+          if (slice.length / SAMPLE_RATE < 0.35) continue;
+          const count = await new Promise((resolve) => {
+            fileProcessingResolve = resolve;
+            const sent = dispatchTranscribe(slice, "file");
+            if (!sent) {
+              const waitFree = setInterval(() => {
+                if (dispatchTranscribe(slice, "file")) clearInterval(waitFree);
+              }, 120);
+            }
+          });
+          produced += count;
+        }
+
+        showToast(t("toastFileDone")(produced));
+      } catch (err) {
+        showToast(t("toastFileError")(err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("uploadAudioBtn");
+        syncRunningState("Idle");
+        resetPartialDock();
+      }
+    }
+
+    // =====================================================================
+    // 8. QUOTES MANAGEMENT, UI RENDERING & EXPORT
+    // =====================================================================
+    function formatNowTime() {
+      const d = new Date();
+      return [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map((n) => String(n).padStart(2, "0"))
+        .join(":");
+    }
+
+    function addFinalQuote(text, durationS, latencyMs, rtf) {
+      quoteCounter += 1;
+      latenciesMs.push(latencyMs);
+      const avgLat = latenciesMs.reduce((a, b) => a + b, 0) / latenciesMs.length;
+      const { html, entities } = highlighter.process(text);
+
+      const quote = {
+        id: quoteCounter,
+        timestamp: formatNowTime(),
+        text,
+        html,
+        entities,
+        hot_quote: false,
+        edited: false,
+        audio_s: Number(durationS.toFixed(2)),
+        latency_ms: Number(latencyMs.toFixed(1)),
+        avg_latency_ms: Number(avgLat.toFixed(1)),
+        rtf: Number(rtf.toFixed(3)),
+      };
+
+      quotes.push(quote);
+      resetPartialDock();
+      document.getElementById("latVal").textContent = `${quote.latency_ms} ms`;
+      document.getElementById("avgLatVal").textContent = `${quote.avg_latency_ms} ms`;
+      document.getElementById("rtfVal").textContent = quote.rtf.toFixed(3);
+      renderAll();
+      scrollToBottom(false);
+    }
+
+    async function refreshMics(announce = false) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        cachedMics = devices
+          .filter((d) => d.kind === "audioinput")
+          .map((d, idx) => ({
+            id: d.deviceId,
+            name: d.label || `Microphone #${idx + 1}`,
+          }));
+        populateMics();
+        if (announce) showToast(t("toastMicsRefreshed")(cachedMics.length));
+      } catch {}
+    }
+
+    function populateMics() {
+      const sel = document.getElementById("micSelect");
+      let html = `<option value="default" ${selectedMicId === "default" ? "selected" : ""}>${t("defaultMicGeneric")}</option>`;
+      cachedMics.forEach((m) => {
+        if (!m.id || m.id === "default") return;
+        const isSel = selectedMicId === m.id ? "selected" : "";
+        html += `<option value="${m.id}" ${isSel}>${m.name}</option>`;
+      });
+      sel.innerHTML = html;
+    }
+
+    function updateVisualizer(rms) {
+      const pct = Math.round(Math.min(rms * 100, 100));
+      document.getElementById("eqPct").textContent = `${pct}%`;
+      const bars = eqContainer.children;
+      for (let i = 0; i < bars.length; i++) {
+        const jitter = rms > 0.02 ? 0.85 + Math.random() * 0.3 : 1.0;
+        const h = Math.min(100, Math.max(12, pct * barMultipliers[i] * jitter));
+        bars[i].style.height = `${h}%`;
+        if (pct > 65) {
+          bars[i].style.backgroundColor = "#059669";
+        } else if (pct > 12) {
+          bars[i].style.backgroundColor = "#0284c7";
+        } else {
+          bars[i].style.backgroundColor = "#cbd5e1";
+        }
+      }
+    }
+
+    function syncRunningState(stateLabel) {
+      currentState = stateLabel || "Idle";
+      const mapped = t("statusMap")[currentState] || currentState;
+      document.getElementById("statusVal").textContent = mapped;
+
+      const dot = document.getElementById("statusDot");
+      dot.classList.toggle("live", isRunning);
+
+      const btn = document.getElementById("recordBtn");
+      if (isRunning) {
+        btn.textContent = t("stopRecord");
+        btn.className = "btn btn-record-stop";
+      } else {
+        btn.textContent = t("startRecord");
+        btn.className = "btn btn-record-start";
+      }
+    }
+
+    function refreshPartialDockText() {
+      const dock = document.getElementById("partialDock");
+      if (partialMode === "active" && lastPartialRawText) {
+        dock.classList.add("active-speech");
+        document.getElementById("partialText").textContent = "🎙️ " + lastPartialRawText + " ...";
+      } else {
+        dock.classList.remove("active-speech");
+        if (partialMode === "loading") {
+          document.getElementById("partialText").textContent = t("partialLoading");
+        } else if (partialMode === "listening") {
+          document.getElementById("partialText").textContent = t("partialListening");
+        } else if (partialMode === "stopped") {
+          document.getElementById("partialText").textContent = t("partialStopped");
+        } else {
+          document.getElementById("partialText").textContent = t("partialInitial");
+        }
+        document.getElementById("partialMeta").textContent = "";
+      }
+    }
+
+    function resetPartialDock() {
+      lastPartialRawText = "";
+      if (modelLoading) {
+        partialMode = "loading";
+      } else {
+        partialMode = isRunning ? "listening" : (quotes.length ? "stopped" : "initial");
+      }
+      refreshPartialDockText();
+    }
+
+    function applyUILanguage(announce = false) {
+      document.documentElement.lang = uiLang;
+      document.title = t("pageTitle");
+
+      document.getElementById("uiLangSwitch").title = t("langSwitchTitle");
+      document.getElementById("uiLangId").classList.toggle("active", uiLang === "id");
+      document.getElementById("uiLangEn").classList.toggle("active", uiLang === "en");
+
+      document.getElementById("hotQuoteTopBtn").textContent = t("hotQuoteBtn");
+      document.getElementById("hotQuoteTopBtn").title = t("hotQuoteTitle");
+      document.getElementById("mobileTopBtn").textContent = t("iphoneBtn");
+      document.getElementById("mobileTopBtn").title = t("iphoneBtnTitle");
+      document.getElementById("settingsBtn").textContent = t("settingsBtn");
+      document.getElementById("settingsBtn").title = t("settingsBtnTitle");
+      document.getElementById("resetTopBtn").textContent = t("resetBtn");
+      document.getElementById("resetTopBtn").title = t("resetBtnTitle");
+
+      document.getElementById("lblSpeakerName").textContent = t("lblSpeakerName");
+      const speakerEl = document.getElementById("speakerName");
+      speakerEl.placeholder = t("speakerPlaceholder");
+      if (
+        speakerEl.value === I18N.id.defaultSpeakerVal ||
+        speakerEl.value === I18N.en.defaultSpeakerVal
+      ) {
+        speakerEl.value = t("defaultSpeakerVal");
+      }
+
+      document.getElementById("lblMicSource").textContent = t("lblMicSource");
+      document.getElementById("refreshMicBtn").textContent = t("refreshMicBtn");
+      document.getElementById("refreshMicBtn").title = t("refreshMicTitle");
+      populateMics();
+
+      document.getElementById("lblModelSelect").textContent = t("lblModelSelect");
+      document.getElementById("optModelBase").textContent = t("optModelBase");
+      document.getElementById("optModelTiny").textContent = t("optModelTiny");
+      document.getElementById("optModelSmall").textContent = t("optModelSmall");
+
+      document.getElementById("lblLangSelect").textContent = t("lblLangSelect");
+      document.getElementById("optLangId").textContent = t("optLangId");
+      document.getElementById("optLangAuto").textContent = t("optLangAuto");
+      document.getElementById("optLangEn").textContent = t("optLangEn");
+
+      document.getElementById("lblPromptGroup").textContent = t("lblPromptGroup");
+      document.getElementById("promptSwitchBox").title = t("promptSwitchTitle");
+      document.getElementById("lblPromptActive").textContent = t("lblPromptActive");
+
+      document.getElementById("lblAudioUpload").textContent = t("lblAudioUpload");
+      const uploadBtn = document.getElementById("uploadAudioBtn");
+      if (!uploadBtn.disabled) uploadBtn.textContent = t("uploadAudioBtn");
+
+      document.getElementById("metricLblStatus").textContent = t("metricLblStatus");
+      document.getElementById("metricSubDuration").textContent = t("metricSubDuration");
+      document.getElementById("metricLblVis").textContent = t("metricLblVis");
+      document.getElementById("metricLblLat").textContent = t("metricLblLat");
+      document.getElementById("metricSubAvgLat").textContent = t("metricSubAvgLat");
+      document.getElementById("metricLblRtf").textContent = t("metricLblRtf");
+      document.getElementById("metricSubRtf").textContent = t("metricSubRtf");
+      document.getElementById("metricLblTotalQuotes").textContent = t("metricLblTotalQuotes");
+      document.getElementById("unitSentences").textContent = t("unitSentences");
+      document.getElementById("unitWordsRecorded").textContent = t("unitWordsRecorded");
+      document.getElementById("metricLblHotQuotes").textContent = t("metricLblHotQuotes");
+      document.getElementById("unitHotQuotes").textContent = t("unitHotQuotes");
+      document.getElementById("metricSubHotReady").textContent = t("metricSubHotReady");
+
+      document.getElementById("pillAll").textContent = t("pillAll");
+      document.getElementById("pillHot").textContent = t("pillHot");
+      document.getElementById("pillFact").textContent = t("pillFact");
+      document.getElementById("pillEn").textContent = t("pillEn");
+      document.getElementById("pillId").textContent = t("pillId");
+      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+      document.getElementById("clearTermFilterBtn").textContent = t("clearTermFilterBtn");
+      if (activeTerm) {
+        document.getElementById("activeTermLabel").textContent = t("activeTermPrefix")(activeTerm);
+      }
+      document.getElementById("jumpLiveBtn").textContent = t("jumpLiveBtn");
+
+      document.getElementById("sidebarTitle").textContent = t("sidebarTitle");
+      document.getElementById("legId").textContent = t("legId");
+      document.getElementById("legEn").textContent = t("legEn");
+      document.getElementById("legFact").textContent = t("legFact");
+      document.getElementById("exportMdBtn").textContent = t("exportMdBtn");
+      document.getElementById("exportMdBtn").title = t("exportMdTitle");
+      document.getElementById("exportTxtBtn").textContent = t("exportTxtBtn");
+      document.getElementById("exportTxtBtn").title = t("exportTxtTitle");
+
+      document.getElementById("modalIphoneTitle").textContent = t("modalIphoneTitle");
+      document.getElementById("modalIphoneDesc").innerHTML = t("modalIphoneDesc");
+      document.getElementById("copyUrlBtn").textContent = t("copyUrlBtn");
+      document.getElementById("modalIphoneTip").innerHTML = t("modalIphoneTip");
+      document.getElementById("closeModalBtn").textContent = t("closeModalBtn");
+
+      syncRunningState(currentState);
+      refreshPartialDockText();
+      renderAll();
+
+      if (announce) showToast(t("toastLangSwitched"));
+    }
+
+    function setUILanguage(lang) {
+      if (lang !== "id" && lang !== "en") return;
+      if (uiLang === lang) return;
+      uiLang = lang;
+      localStorage.setItem("kutip_ui_lang", uiLang);
+      applyUILanguage(true);
+    }
+
+    function toggleSettings() {
+      document.getElementById("settingsDrawer").classList.toggle("open");
+    }
+
+    function openMobileModal() {
+      document.getElementById("mobileUrlText").textContent = window.location.href;
+      document.getElementById("mobileModal").classList.add("open");
+    }
+    function closeMobileModal(e) {
+      if (e.target.id === "mobileModal") {
+        document.getElementById("mobileModal").classList.remove("open");
+      }
+    }
+    function copyMobileUrl() {
+      const url = document.getElementById("mobileUrlText").textContent;
+      navigator.clipboard.writeText(url);
+      showToast(t("toastUrlCopied"));
+    }
+
+    document.getElementById("modelSelect").addEventListener("change", (e) => {
+      showToast(t("toastConfigUpdating"));
+      ensureModelLoaded(e.target.value);
+    });
+
+    document.getElementById("micSelect").addEventListener("change", async (e) => {
+      selectedMicId = e.target.value;
+      showToast(t("toastMicSwitching"));
+      if (isRunning) {
+        stopRecording();
+        await startRecording();
+      }
+    });
+
+    function toggleHotQuoteById(id) {
+      const q = quotes.find((item) => item.id === id);
+      if (!q) return;
+      q.hot_quote = !q.hot_quote;
+      showToast(q.hot_quote ? t("toastHotAdded")(q.id) : t("toastHotRemoved")(q.id));
+      renderAll();
+    }
+
+    function quickHotQuote() {
+      if (!quotes.length) return showToast(t("toastNoQuoteToTag"));
+      toggleHotQuoteById(quotes[quotes.length - 1].id);
+    }
+
+    function confirmClearSession() {
+      if (!quotes.length) return;
+      if (confirm(t("confirmClear"))) {
+        quotes = [];
+        latenciesMs = [];
+        quoteCounter = 0;
+        timerSeconds = 0;
+        activeTerm = null;
+        document.getElementById("activeTermBar").classList.remove("show");
+        document.getElementById("timerVal").textContent = "00:00";
+        document.getElementById("latVal").textContent = "0 ms";
+        document.getElementById("avgLatVal").textContent = "0 ms";
+        document.getElementById("rtfVal").textContent = "0.000";
+        resetPartialDock();
+        renderAll();
+        showToast(t("toastSessionCleared"));
+      }
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      document.querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === cat);
+      });
+      renderQuotes();
+    }
+
+    function setTermFilter(term) {
+      activeTerm = activeTerm === term ? null : term;
+      const bar = document.getElementById("activeTermBar");
+      if (activeTerm) {
+        document.getElementById("activeTermLabel").textContent = t("activeTermPrefix")(activeTerm);
+        bar.classList.add("show");
+      } else {
+        bar.classList.remove("show");
+      }
+      renderAll();
+    }
+
+    function onSearchChange() {
+      searchQuery = document.getElementById("searchInput").value.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").style.display = searchQuery ? "block" : "none";
+      renderQuotes();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      searchQuery = "";
+      document.getElementById("clearSearchBtn").style.display = "none";
+      renderQuotes();
+    }
+
+    function startEditQuote(id) {
+      editingId = id;
+      renderQuotes();
+    }
+
+    function cancelEditQuote() {
+      editingId = null;
+      renderQuotes();
+    }
+
+    function saveEditQuote(id) {
+      const box = document.getElementById(`editArea-${id}`);
+      if (!box) return;
+      const updated = box.value.trim();
+      if (!updated) return;
+      const target = quotes.find((item) => item.id === id);
+      if (target) {
+        const { html, entities } = highlighter.process(updated);
+        target.text = updated;
+        target.html = html;
+        target.entities = entities;
+        target.edited = true;
+        editingId = null;
+        showToast(t("toastQuoteEdited")(id));
+        renderAll();
+      }
+    }
+
+    function copySingleQuote(id) {
+      const q = quotes.find((item) => item.id === id);
+      if (!q) return;
+      const speaker = document.getElementById("speakerName").value || t("fallbackSpeaker");
+      const formatted = `"${q.text}" — ${speaker} (${q.timestamp} ${t("tzSuffix")})`;
+      navigator.clipboard.writeText(formatted);
+      showToast(t("toastQuoteCopied")(id));
+    }
+
+    quotesListEl.addEventListener("click", (e) => {
+      const markEl = e.target.closest("mark.kw");
+      if (markEl && markEl.dataset.term) {
+        setTermFilter(markEl.dataset.term);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        if (e.key === "Escape") document.activeElement.blur();
+        return;
+      }
+      if (e.key === "b" || e.key === "B") {
+        e.preventDefault();
+        quickHotQuote();
+      } else if (e.key === "Escape") {
+        if (activeTerm) setTermFilter(null);
+        if (searchQuery) clearSearch();
+      }
+    });
+
+    function updateCounters() {
+      const totalWords = quotes.reduce((acc, q) => {
+        const w = q.text.trim().split(/\s+/).filter(Boolean).length;
+        return acc + w;
+      }, 0);
+      const hotCount = quotes.filter((q) => q.hot_quote).length;
+      document.getElementById("quoteCountVal").textContent = quotes.length;
+      document.getElementById("wordCountVal").textContent = totalWords;
+      document.getElementById("hotCountVal").textContent = hotCount;
+    }
+
+    function renderQuotes() {
+      const filtered = quotes.filter((q) => {
+        if (activeCategory === "hot" && !q.hot_quote) return false;
+        if (activeCategory === "fact" && !(q.entities || []).some((e) => e.kind === "fact" || e.category.includes("Pasal"))) return false;
+        if (activeCategory === "en" && !(q.entities || []).some((e) => e.kind === "en" || e.category.includes("(EN)"))) return false;
+        if (activeCategory === "id" && !(q.entities || []).some((e) => e.kind === "id" || e.category.includes("(ID)"))) return false;
+        if (activeTerm && !(q.entities || []).some((e) => e.term === activeTerm)) return false;
+        if (searchQuery && !q.text.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        quotesListEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🎙️</div>
+            <h3>${quotes.length ? t("emptyNoMatchTitle") : t("emptyInitialTitle")}</h3>
+            <p>${quotes.length ? t("emptyNoMatchDesc") : t("emptyInitialDesc")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      quotesListEl.innerHTML = filtered.map((q) => {
+        const isEditing = editingId === q.id;
+        return `
+          <article class="quote-card ${q.hot_quote ? "hot" : ""}">
+            <div class="quote-header">
+              <div class="quote-meta">
+                <span class="q-num">#${q.id}</span>
+                <span>🕒 ${q.timestamp}</span>
+                <span>• ${q.audio_s}${t("audioSecSuffix")}</span>
+                <span>• ⚡ ${q.latency_ms} ms</span>
+                <span>• RTF ${q.rtf}</span>
+                ${q.edited ? `<span class="edited-tag">${t("editedBadge")}</span>` : ""}
+              </div>
+              <div class="quote-actions">
+                <button class="q-btn" onclick="copySingleQuote(${q.id})" title="${t("copyBtnTitle")}">${t("copyBtn")}</button>
+                <button class="q-btn" onclick="startEditQuote(${q.id})" title="${t("editBtnTitle")}">${t("editBtn")}</button>
+                <button class="q-btn ${q.hot_quote ? "hot-active" : ""}" onclick="toggleHotQuoteById(${q.id})">
+                  ${q.hot_quote ? t("hotActiveBtn") : t("hotInactiveBtn")}
+                </button>
+              </div>
+            </div>
+            ${
+              isEditing
+                ? `<div class="edit-box">
+                     <textarea id="editArea-${q.id}">${highlighter.escapeHtml(q.text)}</textarea>
+                     <div class="edit-actions">
+                       <button class="q-btn" onclick="cancelEditQuote()">${t("cancelBtn")}</button>
+                       <button class="q-btn" style="background:var(--primary);color:#fff;border-color:var(--primary)" onclick="saveEditQuote(${q.id})">${t("saveChangesBtn")}</button>
+                     </div>
+                   </div>`
+                : `<div class="quote-body">“${localizeQuoteHtml(q.html)}”</div>`
+            }
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderFacts() {
+      const counts = {};
+      quotes.forEach((q) => {
+        (q.entities || []).forEach((ent) => {
+          const key = `${ent.term}|${ent.category}|${ent.kind || ""}`;
+          counts[key] = (counts[key] || 0) + 1;
+        });
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      document.getElementById("factCount").textContent = sorted.length;
+
+      const container = document.getElementById("factList");
+      if (!sorted.length) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:0.82rem;line-height:1.5">
+            ${t("emptyFactsDesc")}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted.map(([key, count]) => {
+        const [term, rawCat, kind] = key.split("|");
+        const displayCat = translateCategory(rawCat, kind);
+        const isSelected = activeTerm === term;
+        const safeTermJs = term.replace(/'/g, "\\'");
+        return `
+          <button class="fact-chip ${isSelected ? "selected" : ""}" onclick="setTermFilter('${safeTermJs}')" title="${t("factChipTitle")}">
+            <div>
+              <div class="fact-term">${highlighter.escapeHtml(term)}</div>
+              <div class="fact-cat">${highlighter.escapeHtml(displayCat)}</div>
+            </div>
+            <span class="count-pill">${count}x</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      updateCounters();
+      renderQuotes();
+      renderFacts();
+    }
+
+    function downloadFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function exportNewsDraft() {
+      if (!quotes.length) return showToast(t("toastNoExportMd"));
+      const speaker = document.getElementById("speakerName").value || t("fallbackSpeaker");
+      const facts = [...new Set(quotes.flatMap((q) => (q.entities || []).map((e) => e.term)))];
+      const hot = quotes.filter((q) => q.hot_quote);
+
+      let md = `${t("mdHeading")}\n`;
+      md += `- **${t("mdSpeaker")}:** ${speaker}\n`;
+      md += `- **${t("mdTime")}:** ${new Date().toLocaleString(t("mdLocale"))}\n`;
+      md += `- **${t("mdEntities")}:** ${facts.join(", ") || "-"}\n\n`;
+
+      md += `${t("mdHotHeading")}\n`;
+      if (hot.length) {
+        hot.forEach((q) => { md += `> "${q.text}" — *${speaker} (${q.timestamp} ${t("tzSuffix")})*\n\n`; });
+      } else {
+        md += `${t("mdNoHot")}\n\n`;
+      }
+
+      md += `${t("mdFullHeading")}\n`;
+      quotes.forEach((q) => {
+        md += `- **[${q.timestamp}]** ${q.hot_quote ? "★ " : ""}"${q.text}" *(Latency: ${q.latency_ms} ms, RTF: ${q.rtf})*\n`;
+      });
+      downloadFile(`kutip-ai-rilis-${Date.now()}.md`, md);
+      showToast(t("toastExportMdDone"));
+    }
+
+    function exportPlainText() {
+      if (!quotes.length) return showToast(t("toastNoExportWer"));
+      const txt = quotes.map((q) => q.text).join("\n");
+      downloadFile(`kutip-ai-wer-${Date.now()}.txt`, txt);
+      showToast(t("toastExportWerDone"));
+    }
+
+    // Initialize UI language & enumerate microphones on startup
+    applyUILanguage(false);
+    refreshMics(false);
+  </script>
+</body>
+</html>
